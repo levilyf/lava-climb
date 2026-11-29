@@ -8,6 +8,7 @@ local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Co
 if not Config.Debug then
 	return
 end
+local BuildInfo = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("BuildInfo"))
 
 local remote = Instance.new("RemoteEvent")
 remote.Name = "DebugLog"
@@ -15,8 +16,8 @@ remote.Parent = ReplicatedStorage
 
 LogService.MessageOut:Connect(function(message, messageType)
 	if messageType == Enum.MessageType.MessageError then
-		remote:FireAllClients("[SERVER ERROR] " .. message, true)
+		remote:FireAllClients("[SERVER ERROR " .. BuildInfo.Stamp .. "] " .. message, true)
 	elseif messageType == Enum.MessageType.MessageWarning then
-		remote:FireAllClients("[SERVER WARN] " .. message, false)
+		remote:FireAllClients("[SERVER WARN " .. BuildInfo.Stamp .. "] " .. message, false)
 	end
 end)
