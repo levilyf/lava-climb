@@ -28,6 +28,10 @@ local restarting = false
 local buildRound = nil
 local scheduleRestart = nil
 
+Workspace:SetAttribute("TowerStatus", "Starting")
+Workspace:SetAttribute("TowerError", nil)
+Workspace.FallenPartsDestroyHeight = Config.Round.FallHeight
+
 local function getStage(player)
 	local stats = player:FindFirstChild("leaderstats")
 	return stats and stats:FindFirstChild("Stage")
@@ -245,6 +249,8 @@ buildRound = function()
 	Workspace:SetAttribute("TowerRound", roundNumber)
 	Workspace:SetAttribute("TowerSeed", seed)
 	Workspace:SetAttribute("TowerTopHeight", layout[#layout].y)
+	Workspace:SetAttribute("TowerStatus", "Running")
+	Workspace:SetAttribute("TowerError", nil)
 	resetStages()
 	teleportPlayers()
 
@@ -263,10 +269,33 @@ scheduleRestart = function()
 	end)
 end
 
-Workspace.FallenPartsDestroyHeight = Config.Round.FallHeight
 Players.PlayerAdded:Connect(onPlayerAdded)
 for _, player in Players:GetPlayers() do
 	onPlayerAdded(player)
 end
 
-buildRound()
+local ok, err = pcall(buildRound)
+if not ok then
+	local message = tostring(err)
+	Workspace:SetAttribute("TowerStatus", "Error")
+	Workspace:SetAttribute("TowerError", message)
+	warn(`[Tower] Startup failed: {message}`)
+
+	if currentMap then
+		currentMap:Destroy()
+	end
+	currentMap = Instance.new("Folder")
+	currentMap.Name = "Map"
+	currentMap.Parent = Workspace
+	local base = Instance.new("SpawnLocation")
+	base.Name = "SafeFallbackSpawn"
+	base.Anchored = true
+	base.Neutral = true
+	base.Duration = 0
+	base.Size = Vector3.new(32, 2, 32)
+	base.Position = Vector3.new(0, 0, 0)
+	base.Color = Color3.fromRGB(80, 180, 255)
+	base.Parent = currentMap
+	spawnCFrame = CFrame.new(0, 5, 0)
+	teleportPlayers()
+end

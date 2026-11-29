@@ -82,6 +82,26 @@ local WHITE = Color3.fromRGB(230, 230, 230)
 
 addLine(`{Config.GameName} | build {BuildInfo.Stamp}`, WHITE)
 
+local statusColor = {
+	Running = Color3.fromRGB(130, 255, 150),
+	Error = RED,
+	Starting = YELLOW,
+}
+
+local function showStatus()
+	local status = workspace:GetAttribute("TowerStatus") or "Waiting for server"
+	local detail = workspace:GetAttribute("TowerError")
+	addLine(`[Tower] {status}{if detail then `: {detail}` else ""}`, statusColor[status] or YELLOW)
+end
+
+showStatus()
+workspace:GetAttributeChangedSignal("TowerStatus"):Connect(showStatus)
+workspace:GetAttributeChangedSignal("TowerError"):Connect(function()
+	if workspace:GetAttribute("TowerStatus") == "Error" then
+		showStatus()
+	end
+end)
+
 local function record(text, isError)
 	if isError then
 		errorCount += 1
