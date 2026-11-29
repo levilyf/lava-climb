@@ -91,6 +91,11 @@ local statusColor = {
 local function showStatus()
 	local status = workspace:GetAttribute("TowerStatus") or "Waiting for server"
 	local detail = workspace:GetAttribute("TowerError")
+	local mapCount = #workspace:GetChildren()
+	addLine(`[TowerDebug] Workspace children: {mapCount}`, WHITE)
+	if status ~= "Error" and status ~= "Running" and mapCount < 5 then
+		addLine("[TowerDebug] Expected server output missing; check Creator Hub server logs", RED)
+	end
 	addLine(`[Tower] {status}{if detail then `: {detail}` else ""}`, statusColor[status] or YELLOW)
 end
 

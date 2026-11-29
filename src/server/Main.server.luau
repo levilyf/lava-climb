@@ -30,6 +30,7 @@ local scheduleRestart = nil
 
 Workspace:SetAttribute("TowerStatus", "Starting")
 Workspace:SetAttribute("TowerError", nil)
+warn("[TowerDebug] Server Main reached boot")
 Workspace.FallenPartsDestroyHeight = Config.Round.FallHeight
 
 local function getStage(player)
@@ -170,6 +171,7 @@ buildRound = function()
 	local random = Random.new(seed)
 	local layout = TowerLayout.generate(random, LAYOUT_OPTIONS)
 	TowerLayout.validate(layout, LAYOUT_OPTIONS)
+	warn(`[TowerDebug] Layout generated with {#layout} platforms`)
 
 	local minX = layout[1].x
 	local maxX = layout[1].x
@@ -244,6 +246,7 @@ buildRound = function()
 	end
 
 	local targetY = layout[#layout].y + 1
+	warn(`[TowerDebug] Map parts created: {#currentMap:GetChildren()}`)
 	startLava(lava, token, targetY)
 
 	Workspace:SetAttribute("TowerRound", roundNumber)
@@ -251,6 +254,7 @@ buildRound = function()
 	Workspace:SetAttribute("TowerTopHeight", layout[#layout].y)
 	Workspace:SetAttribute("TowerStatus", "Running")
 	Workspace:SetAttribute("TowerError", nil)
+	warn(`[TowerDebug] Round {roundNumber} is running`)
 	resetStages()
 	teleportPlayers()
 
@@ -276,6 +280,7 @@ end
 
 local ok, err = pcall(buildRound)
 if not ok then
+
 	local message = tostring(err)
 	Workspace:SetAttribute("TowerStatus", "Error")
 	Workspace:SetAttribute("TowerError", message)
