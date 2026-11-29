@@ -32,6 +32,9 @@ return {
 		SlowAt = 0.85,
 	},
 	Round = {
-		RestartDelay = 3,
+		IntermissionDuration = 15,
+		StartingDuration = 3,
+		RoundDuration = 150,
+		EndedDuration = 8,
 	},
 }
