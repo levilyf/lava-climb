@@ -83,29 +83,31 @@ local WHITE = Color3.fromRGB(230, 230, 230)
 addLine(`{Config.GameName} | build {BuildInfo.Stamp}`, WHITE)
 
 local statusColor = {
-	Running = Color3.fromRGB(130, 255, 150),
-	Error = RED,
+	InRound = Color3.fromRGB(130, 255, 150),
+	Intermission = Color3.fromRGB(130, 255, 150),
 	Starting = YELLOW,
+	Ended = YELLOW,
+	Error = RED,
 }
 
 local function showStatus()
-	local status = workspace:GetAttribute("TowerStatus") or "Waiting for server"
-	local detail = workspace:GetAttribute("TowerError")
-	local mapCount = #workspace:GetChildren()
-	addLine(`[TowerDebug] Workspace children: {mapCount}`, WHITE)
-	if status ~= "Error" and status ~= "Running" and mapCount < 5 then
-		addLine("[TowerDebug] Expected server output missing; check Creator Hub server logs", RED)
+	local state = workspace:GetAttribute("State")
+	local roundNumber = workspace:GetAttribute("RoundNumber") or 0
+	local timeLeft = workspace:GetAttribute("TimeLeft") or 0
+	if player:GetAttribute("SaveBlocked") then
+		addLine("[Data] Save blocked: DataStore unreachable", RED)
 	end
-	addLine(`[Tower] {status}{if detail then `: {detail}` else ""}`, statusColor[status] or YELLOW)
+	if not state then
+		addLine("[Rounds] Waiting for server state", YELLOW)
+		return
+	end
+	addLine(`[Rounds] {state} | round {roundNumber} | {timeLeft}s`, statusColor[state] or YELLOW)
 end
 
 showStatus()
-workspace:GetAttributeChangedSignal("TowerStatus"):Connect(showStatus)
-workspace:GetAttributeChangedSignal("TowerError"):Connect(function()
-	if workspace:GetAttribute("TowerStatus") == "Error" then
-		showStatus()
-	end
-end)
+workspace:GetAttributeChangedSignal("State"):Connect(showStatus)
+workspace:GetAttributeChangedSignal("TimeLeft"):Connect(showStatus)
+workspace:GetAttributeChangedSignal("RoundNumber"):Connect(showStatus)
 
 local function record(text, isError)
 	if isError then

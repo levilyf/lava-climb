@@ -117,6 +117,19 @@ do
 	assert(ended[1].Winner == first, "top player must win")
 	assert(ended[1].Reason == "Top", "top reason must publish")
 	assert(world:GetAttribute("Winner") == "Rudra", "winner name must publish")
+	assert(#ended[1].Participants == 1, "participants list must publish")
+	assert(ended[1].Alive[1] == true, "alive map must publish")
+end
+
+-- Dead player reports not alive, so rewards count no survive bonus.
+do
+	local first = makePlayer(1, "Rudra")
+	local second = makePlayer(2, "Friend")
+	local rounds, _, _, ended = makeHarness({ first, second }, { [1] = 8, [2] = 12 })
+	rounds:_beginRound()
+	rounds:playerDied(first)
+	assert(ended[1].Alive[1] == false, "dead player must not be alive")
+	assert(ended[1].Alive[2] == true, "survivor must be alive")
 end
 
 -- Solo death ends round instead of waiting for timeout.

@@ -99,7 +99,22 @@ function Rounds.new(options)
 		end
 
 		local bestPlayer = nil
-		local bestHeight = 0
+		local bestHeight = -1
+		for index = 1, #self.participantOrder do
+			local player = self.participantOrder[index]
+			if self.alive[player.UserId] then
+				local height = self.heights[player.UserId] or 0
+				if height > bestHeight then
+					bestHeight = height
+					bestPlayer = player
+				end
+			end
+		end
+		if bestPlayer then
+			return bestPlayer
+		end
+
+		bestHeight = -1
 		for index = 1, #self.participantOrder do
 			local player = self.participantOrder[index]
 			local height = self.heights[player.UserId] or 0
@@ -169,7 +184,7 @@ function Rounds.new(options)
 			self.participants[userId] = player
 			table.insert(self.participantOrder, player)
 			self.alive[userId] = true
-			self.heights[userId] = self.GetHeight(player) or 0
+			self.heights[userId] = 0
 		end
 
 		self.World:SetAttribute("RoundNumber", self.roundNumber)
@@ -181,7 +196,9 @@ function Rounds.new(options)
 		if not ok then
 			warn("[Rounds] Round start failed: " .. tostring(err))
 			self:_endRound("Error")
+			return
 		end
+		updateHeights()
 	end
 
 	function self:_endRound(reason)
@@ -201,10 +218,21 @@ function Rounds.new(options)
 		for userId, height in pairs(self.heights) do
 			heights[userId] = height
 		end
+		local alive = {}
+		for index = 1, #self.participantOrder do
+			local player = self.participantOrder[index]
+			alive[player.UserId] = self.alive[player.UserId] == true
+		end
+		local participants = {}
+		for index = 1, #self.participantOrder do
+			participants[index] = self.participantOrder[index]
+		end
 		local result = {
 			Winner = self.winner,
 			Reason = reason,
 			Heights = heights,
+			Alive = alive,
+			Participants = participants,
 		}
 		self.OnEnd(result)
 	end

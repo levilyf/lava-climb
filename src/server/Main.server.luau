@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local Data = require(script.Parent:WaitForChild("Data"))
 local Lava = require(script.Parent:WaitForChild("Lava"))
 local RoundsModule = require(script.Parent:WaitForChild("Rounds"))
 local Tower = require(script.Parent:WaitForChild("Tower"))
@@ -19,10 +20,17 @@ local function ensureStats(player)
 	if not player:FindFirstChild("leaderstats") then
 		local stats = Instance.new("Folder")
 		stats.Name = "leaderstats"
-		local stage = Instance.new("IntValue")
-		stage.Name = "Stage"
-		stage.Value = 0
-		stage.Parent = stats
+		local function addValue(name)
+			local object = Instance.new("IntValue")
+			object.Name = name
+			object.Value = 0
+			object.Parent = stats
+		end
+		addValue("Stage")
+		addValue("Coins")
+		addValue("BestHeight")
+		addValue("Wins")
+		addValue("RoundsPlayed")
 		stats.Parent = player
 	end
 end
@@ -151,6 +159,17 @@ local function endRound(result)
 	local winnerName = result.Winner and result.Winner.Name or "nobody"
 	print("[Rounds] Round ended: " .. winnerName .. " (" .. result.Reason .. ")")
 
+	local participants = result.Participants or {}
+	for index = 1, #participants do
+		local player = participants[index]
+		if player.Parent == Players then
+			local height = result.Heights[player.UserId] or 0
+			local survived = result.Alive[player.UserId] == true
+			local won = result.Winner == player and result.Reason ~= "Fallen"
+			Data.applyRound(player, height, survived, won)
+		end
+	end
+
 	local currentPlayers = Players:GetPlayers()
 	for index = 1, #currentPlayers do
 		setSpectating(currentPlayers[index], true, false)
@@ -187,7 +206,11 @@ rounds = RoundsModule.new({
 	GetHeight = function(player)
 		local character = player.Character
 		local root = character and character:FindFirstChild("HumanoidRootPart")
-		return root and root.Position.Y or 0
+		if not root then
+			return 0
+		end
+		local baseY = currentTower and currentTower.SpawnCFrame.Position.Y or 0
+		return math.max(0, root.Position.Y - baseY)
 	end,
 })
 
@@ -198,4 +221,5 @@ for index = 1, #existingPlayers do
 end
 
 beginIntermission()
+Data.start()
 rounds:start()
