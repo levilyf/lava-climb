@@ -51,6 +51,24 @@ local coinCorner = Instance.new("UICorner")
 coinCorner.CornerRadius = UDim.new(0, 12)
 coinCorner.Parent = coinLabel
 
+local function updateRound()
+	local state = Workspace:GetAttribute("State") or "Intermission"
+	local timeLeft = Workspace:GetAttribute("TimeLeft") or 0
+	local roundNumber = Workspace:GetAttribute("RoundNumber") or 0
+	local mutation = Workspace:GetAttribute("Mutation") or "Normal"
+	local result = Workspace:GetAttribute("ResultText") or ""
+
+	if state == "Ended" then
+		label.Text = `{result}\nNext round in {timeLeft}s`
+	elseif state == "Intermission" then
+		label.Text = `Next tower in {timeLeft}s`
+	elseif state == "Starting" then
+		label.Text = `Round {roundNumber} starts in {timeLeft}s`
+	else
+		label.Text = `Round {roundNumber}  •  {mutation}\nLava rising: {timeLeft}s`
+	end
+end
+
 local coinBound = false
 
 local function updateCoins()
@@ -87,29 +105,10 @@ local stats = player:FindFirstChild("leaderstats")
 if stats then
 	stats.ChildAdded:Connect(bindCoins)
 end
-bindCoins()
-update()
-
-local function update()
-	local state = Workspace:GetAttribute("State") or "Intermission"
-	local timeLeft = Workspace:GetAttribute("TimeLeft") or 0
-	local roundNumber = Workspace:GetAttribute("RoundNumber") or 0
-	local mutation = Workspace:GetAttribute("Mutation") or "Normal"
-	local result = Workspace:GetAttribute("ResultText") or ""
-
-	if state == "Ended" then
-		label.Text = `{result}\nNext round in {timeLeft}s`
-	elseif state == "Intermission" then
-		label.Text = `Next tower in {timeLeft}s`
-	elseif state == "Starting" then
-		label.Text = `Round {roundNumber} starts in {timeLeft}s`
-	else
-		label.Text = `Round {roundNumber}  •  {mutation}\nLava rising: {timeLeft}s`
-	end
-end
 
 for _, attribute in { "State", "TimeLeft", "RoundNumber", "Mutation", "ResultText" } do
-	Workspace:GetAttributeChangedSignal(attribute):Connect(update)
+	Workspace:GetAttributeChangedSignal(attribute):Connect(updateRound)
 end
 
-update()
+bindCoins()
+updateRound()

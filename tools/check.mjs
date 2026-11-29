@@ -80,6 +80,25 @@ for (const f of files) {
   for (const [a, b, name] of [['(', ')', 'parentheses'], ['{', '}', 'braces'], ['[', ']', 'brackets']]) {
     if (count(new RegExp('\\' + a, 'g')) !== count(new RegExp('\\' + b, 'g'))) report('error', f, 0, `unbalanced ${name}`);
   }
+
+  // Calling a local function before its declaration line (Lua locals are nil until then).
+  const declaredAt = new Map();
+  code.split('\n').forEach((line, i) => {
+    let m = line.match(/^\s*local\s+function\s+([A-Za-z_]\w*)/);
+    if (!m) m = line.match(/^\s*local\s+([A-Za-z_]\w*)\s*=\s*function/);
+    if (m && !declaredAt.has(m[1])) declaredAt.set(m[1], i + 1);
+  });
+  code.split('\n').forEach((line, i) => {
+    const re = /(?<![\w.:])([A-Za-z_]\w*)\s*\(/g;
+    let m;
+    while ((m = re.exec(line))) {
+      const name = m[1];
+      const at = declaredAt.get(name);
+      if (at !== undefined && at > i + 1) {
+        report('error', f, i + 1, `'${name}' is used before its declaration on line ${at}`);
+      }
+    }
+  });
   if (!raw.trim()) report('warn', f, 0, 'file is empty');
 }
 
