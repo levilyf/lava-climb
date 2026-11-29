@@ -31,7 +31,6 @@ local scheduleRestart = nil
 Workspace:SetAttribute("TowerStatus", "Starting")
 Workspace:SetAttribute("TowerError", nil)
 warn("[TowerDebug] Server Main reached boot")
-Workspace.FallenPartsDestroyHeight = Config.Round.FallHeight
 
 local function getStage(player)
 	local stats = player:FindFirstChild("leaderstats")

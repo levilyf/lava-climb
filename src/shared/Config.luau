@@ -33,6 +33,5 @@ return {
 	},
 	Round = {
 		RestartDelay = 3,
-		FallHeight = -80,
 	},
 }
