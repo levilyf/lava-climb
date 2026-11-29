@@ -123,7 +123,7 @@ let xml =
   'xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4">\n' +
   '\t<Meta name="ExplicitAutoJoints">true</Meta>\n';
 for (const s of services) xml += item(s, 1);
-xml += '</roblox>\n';
+xml += '</roblox>';
 
 fs.mkdirSync(path.dirname(OUT), { recursive: true });
 fs.writeFileSync(OUT, xml);
