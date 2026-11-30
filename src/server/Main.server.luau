@@ -136,7 +136,7 @@ local function makeSlime(parent, rarity, mutation)
     body.Size = Vector3.new(4, 3.2, 4)
     body.Anchored = true
     body.CanCollide = false
-    body.Material = Enum.Material.SmoothPlastic
+    body.Material = mutation.Name == "Diamond" and Enum.Material.Glass or (mutation.Name == "Golden" and Enum.Material.Neon or Enum.Material.SmoothPlastic)
     body.Color = mutation.Name == "Normal" and rarity.Color or mutation.Color
     body.Transparency = 0.08
     body.Parent = model
@@ -164,7 +164,7 @@ local function makeSlime(parent, rarity, mutation)
     if rarity.Name == "Legendary" or rarity.Name == "Mythic" then
         local beam = Instance.new("Part")
         beam.Name = "RarityBeam"
-        beam.Anchored = true
+        beam.Anchored = false
         beam.CanCollide = false
         beam.Material = Enum.Material.Neon
         beam.Color = body.Color
@@ -172,8 +172,19 @@ local function makeSlime(parent, rarity, mutation)
         beam.Size = Vector3.new(0.5, 26, 0.5)
         beam.Parent = model
         beam.CFrame = body.CFrame * CFrame.new(0, 13, 0)
+        local beamWeld = Instance.new("WeldConstraint")
+        beamWeld.Part0, beamWeld.Part1 = body, beam
+        beamWeld.Parent = body
     end
     model.Parent = parent
+    if mutation.Name == "Rainbow" then
+        task.spawn(function()
+            while model.Parent and body.Parent do
+                body.Color = Color3.fromHSV((os.clock() % 5) / 5, 0.78, 1)
+                task.wait(0.12)
+            end
+        end)
+    end
     model:SetAttribute("Rarity", rarity.Name)
     model:SetAttribute("Mutation", mutation.Name)
     model:SetAttribute("Income", rarity.Income * mutation.Multiplier)
@@ -269,7 +280,7 @@ end
 
 local addCollectPile
 
-local function placeOwnedSlime(player, slimeData, pad)
+local function placeOwnedSlime(player, slimeData, pad, sourcePosition)
     pad:SetAttribute("Occupied", true)
     pad.Transparency = 0.15
     local rarity
@@ -278,12 +289,23 @@ local function placeOwnedSlime(player, slimeData, pad)
     for _, item in ipairs(Config.MUTATIONS) do if item.Name == slimeData.Mutation then mutation = item break end end
     rarity, mutation = rarity or Config.RARITIES[1], mutation or Config.MUTATIONS[#Config.MUTATIONS]
     local model = makeSlime(pad, rarity, mutation)
-    model:PivotTo(pad.CFrame * CFrame.new(0, 3, 0))
-    local runtime = { Id = slimeData.Id, Owner = player, Model = model, Pad = pad, Rarity = slimeData.Rarity, Mutation = slimeData.Mutation, Income = slimeData.Income, State = "Placed" }
+    local targetCFrame = pad.CFrame * CFrame.new(0, 3, 0)
+    model:PivotTo(sourcePosition and CFrame.new(sourcePosition) or targetCFrame)
+    local runtime = { Id = slimeData.Id, Owner = player, Model = model, Pad = pad, Rarity = slimeData.Rarity, Mutation = slimeData.Mutation, Income = slimeData.Income, State = sourcePosition and "Moving" or "Placed" }
     runtimeSlimes[player] = runtimeSlimes[player] or {}
     runtimeSlimes[player][slimeData.Id] = runtime
     slimeById[slimeData.Id] = runtime
-    attachStealPrompt(model, slimeData.Id)
+    if sourcePosition then
+        local travel = TweenService:Create(model.PrimaryPart, TweenInfo.new(1.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {CFrame = targetCFrame})
+        travel.Completed:Connect(function()
+            if model.Parent then runtime.State = "Placed" attachStealPrompt(model, slimeData.Id) end
+        end)
+        travel:Play()
+    else
+        attachStealPrompt(model, slimeData.Id)
+    end
+    local bob = TweenService:Create(model.PrimaryPart, TweenInfo.new(0.9, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {Size = Vector3.new(4.2, 2.8, 4.2)})
+    bob:Play()
     if addCollectPile then addCollectPile(player, runtime) end
     recalcIncome(player)
 end
@@ -303,7 +325,7 @@ local function buyBeltSlime(player, model, rarity, mutation)
     profile.Slimes[slimeId] = { Id = slimeId, Rarity = rarity.Name, Mutation = mutation.Name, Income = rarity.Income * mutation.Multiplier }
     profile.Slimedex[rarity.Name .. ":" .. mutation.Name] = true
     if profile.Tutorial and profile.Tutorial.Step == 2 then profile.Tutorial.Step = 3 end
-    placeOwnedSlime(player, slimeData, pad)
+    placeOwnedSlime(player, slimeData, pad, model.PrimaryPart.Position)
     model:Destroy()
     updateStats(player)
 end
