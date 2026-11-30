@@ -1,9 +1,6 @@
 name: Download low-poly Roblox assets
 
 on:
-  push:
-    paths:
-      - ".github/workflows/download-low-poly-assets.yml"
   workflow_dispatch:
     inputs:
       include_slimes:
@@ -25,11 +22,17 @@ jobs:
       - name: Download public Roblox model files
         env:
           INCLUDE_SLIMES: ${{ inputs.include_slimes }}
+          ROBLOX_ASSET_READ_API_KEY: ${{ secrets.ROBLOX_ASSET_READ_API_KEY }}
         run: |
           mkdir -p downloaded-assets/roblox-models
           node --input-type=module <<'NODE'
           import fs from 'node:fs/promises';
 
+          const apiKey = process.env.ROBLOX_ASSET_READ_API_KEY;
+          if (!apiKey) {
+            console.error('Missing ROBLOX_ASSET_READ_API_KEY. Create a Roblox Open Cloud API key with Assets read permission and add it as a GitHub Actions secret.');
+            process.exit(1);
+          }
           const candidates = [
             { id: '112552460612661', name: 'stylized-forest-props-pack', category: 'environment' },
             { id: '7436760067', name: 'low-poly-asset-pack', category: 'environment' },
@@ -51,9 +54,9 @@ jobs:
           );
           const report = [];
           for (const item of selected) {
-            const url = `https://assetdelivery.roblox.com/v1/asset?id=${item.id}`;
+            const url = `https://apis.roblox.com/asset-delivery-api/v1/assetId/${item.id}`;
             try {
-              const response = await fetch(url, { headers: { 'User-Agent': 'SlimeSmashAssetResearch/1.0' }, redirect: 'follow' });
+              const response = await fetch(url, { headers: { 'x-api-key': apiKey, 'Accept': '*/*' }, redirect: 'follow' });
               if (!response.ok) {
                 const detail = (await response.text()).slice(0, 400);
                 report.push({ ...item, status: 'FAILED', httpStatus: response.status, detail });
