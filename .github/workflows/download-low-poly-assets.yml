@@ -19,18 +19,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Download public Roblox model files
+      - name: Download Roblox model files using the universal API key
         env:
           INCLUDE_SLIMES: ${{ inputs.include_slimes }}
-          ROBLOX_ASSET_READ_API_KEY: ${{ secrets.ROBLOX_ASSET_READ_API_KEY }}
+          ROBLOX_UNIVERSAL_API_KEY: ${{ secrets.ROBLOX_UNIVERSAL_API_KEY }}
         run: |
           mkdir -p downloaded-assets/roblox-models
           node --input-type=module <<'NODE'
           import fs from 'node:fs/promises';
 
-          const apiKey = process.env.ROBLOX_ASSET_READ_API_KEY;
+          const apiKey = process.env.ROBLOX_UNIVERSAL_API_KEY;
           if (!apiKey) {
-            console.error('Missing ROBLOX_ASSET_READ_API_KEY. Create a Roblox Open Cloud API key with Assets read permission and add it as a GitHub Actions secret.');
+            console.error('Missing ROBLOX_UNIVERSAL_API_KEY. Create a Roblox Open Cloud API key with Assets read permission and add it as a GitHub Actions secret.');
             process.exit(1);
           }
           const candidates = [
