@@ -1,3 +1,21 @@
+# Secrets: Roblox Open Cloud API key + universe/place IDs live here only.
 .env
-build/
+.env.*
+!.env.example
+
+# Generated place files. Rebuild with: node tools/build.mjs
+build/*
+!build/.gitkeep
+
+# Dependencies
 node_modules/
+
+# Editor / OS noise
+.DS_Store
+*.swp
+*~
+
+# Local scratch
+*.log
+*.tmp
+tmp/
