@@ -34,27 +34,201 @@ jobs:
             console.error('Missing ROBLOX_UNIVERSAL_API_KEY. Create a Roblox Open Cloud API key with Assets read permission and add it as a GitHub Actions secret.');
             process.exit(1);
           }
+
+          // =========== MASSIVE LOW-POLY ASSET CANDIDATE LIST ===========
+          // Replace these IDs with actual Creator Store asset IDs you find.
+          // Search "low poly" + category in Creator Store, copy the numeric ID from the URL.
+          // Example: https://create.roblox.com/store/asset/1234567890/name -> ID = 1234567890
           const candidates = [
+            // ===== ENVIRONMENT: TREES & VEGETATION =====
             { id: '112552460612661', name: 'stylized-forest-props-pack', category: 'environment' },
             { id: '7436760067', name: 'low-poly-asset-pack', category: 'environment' },
             { id: '80500557091895', name: 'low-poly-tree-piworph', category: 'environment' },
             { id: '3287226226', name: 'low-poly-tree-akbarbinta', category: 'environment' },
             { id: '12109574380', name: 'low-poly-tree-umi', category: 'environment' },
-            { id: '14002813051', name: 'low-poly-house-ssupernova404', category: 'architecture' },
-            { id: '3384376305', name: 'low-poly-house-archasion', category: 'architecture' },
             { id: '8625889893', name: 'low-poly-tree-pack-to-xicchipyt', category: 'environment' },
-            { id: '84934623189958', name: 'astro-cat-nebula-slime', category: 'pets' },
-            { id: '95361079476633', name: 'dragon-gacha-egg-royal-boss-chest', category: 'props' },
             { id: '74269205086003', name: 'crystal-blossom-tree-royal-beehive', category: 'environment' },
             { id: '73168123683088', name: 'stylized-oak-tree-mossy-boulder', category: 'environment' },
+            // ADD MORE TREE IDs HERE (search "low poly tree" in Creator Store):
+            { id: 'REPLACE_WITH_TREE_ID_1', name: 'low-poly-pine-tree', category: 'environment' },
+            { id: 'REPLACE_WITH_TREE_ID_2', name: 'low-poly-palm-tree', category: 'environment' },
+            { id: 'REPLACE_WITH_TREE_ID_3', name: 'low-poly-birch-tree', category: 'environment' },
+            { id: 'REPLACE_WITH_TREE_ID_4', name: 'low-poly-dead-tree', category: 'environment' },
+            { id: 'REPLACE_WITH_TREE_ID_5', name: 'low-poly-fruit-tree', category: 'environment' },
+            { id: 'REPLACE_WITH_TREE_ID_6', name: 'low-poly-bamboo', category: 'environment' },
+            { id: 'REPLACE_WITH_TREE_ID_7', name: 'low-poly-willow-tree', category: 'environment' },
+            { id: 'REPLACE_WITH_TREE_ID_8', name: 'low-poly-sakura-tree', category: 'environment' },
+            { id: 'REPLACE_WITH_TREE_ID_9', name: 'low-poly-mushroom-tree', category: 'environment' },
+            { id: 'REPLACE_WITH_TREE_ID_10', name: 'low-poly-crystal-tree', category: 'environment' },
+
+            // ===== ENVIRONMENT: ROCKS, BOULDERS, TERRAIN =====
+            { id: 'REPLACE_WITH_ROCK_ID_1', name: 'low-poly-rock-pack', category: 'environment' },
+            { id: 'REPLACE_WITH_ROCK_ID_2', name: 'low-poly-boulder-cluster', category: 'environment' },
+            { id: 'REPLACE_WITH_ROCK_ID_3', name: 'low-poly-stone-pillar', category: 'environment' },
+            { id: 'REPLACE_WITH_ROCK_ID_4', name: 'low-poly-cliff-face', category: 'environment' },
+            { id: 'REPLACE_WITH_ROCK_ID_5', name: 'low-poly-pebble-pack', category: 'environment' },
+            { id: 'REPLACE_WITH_ROCK_ID_6', name: 'low-poly-crystal-formation', category: 'environment' },
+            { id: 'REPLACE_WITH_ROCK_ID_7', name: 'low-poly-volcanic-rock', category: 'environment' },
+            { id: 'REPLACE_WITH_ROCK_ID_8', name: 'low-poly-gem-deposit', category: 'environment' },
+
+            // ===== ENVIRONMENT: GRASS, FLOWERS, PLANTS =====
+            { id: 'REPLACE_WITH_GRASS_ID_1', name: 'low-poly-grass-tufts', category: 'environment' },
+            { id: 'REPLACE_WITH_GRASS_ID_2', name: 'low-poly-wildflowers', category: 'environment' },
+            { id: 'REPLACE_WITH_GRASS_ID_3', name: 'low-poly-fern-pack', category: 'environment' },
+            { id: 'REPLACE_WITH_GRASS_ID_4', name: 'low-poly-bushes-pack', category: 'environment' },
+            { id: 'REPLACE_WITH_GRASS_ID_5', name: 'low-poly-cactus-pack', category: 'environment' },
+            { id: 'REPLACE_WITH_GRASS_ID_6', name: 'low-poly-vines', category: 'environment' },
+            { id: 'REPLACE_WITH_GRASS_ID_7', name: 'low-poly-moss-patches', category: 'environment' },
+            { id: 'REPLACE_WITH_GRASS_ID_8', name: 'low-poly-reeds-cattails', category: 'environment' },
+
+            // ===== ENVIRONMENT: WATER & TERRAIN FEATURES =====
+            { id: 'REPLACE_WITH_WATER_ID_1', name: 'low-poly-water-plane', category: 'environment' },
+            { id: 'REPLACE_WITH_WATER_ID_2', name: 'low-poly-pond', category: 'environment' },
+            { id: 'REPLACE_WITH_WATER_ID_3', name: 'low-poly-waterfall', category: 'environment' },
+            { id: 'REPLACE_WITH_WATER_ID_4', name: 'low-poly-river-pieces', category: 'environment' },
+            { id: 'REPLACE_WITH_WATER_ID_5', name: 'low-poly-lily-pads', category: 'environment' },
+
+            // ===== ARCHITECTURE: BUILDINGS & STRUCTURES =====
+            { id: '14002813051', name: 'low-poly-house-ssupernova404', category: 'architecture' },
+            { id: '3384376305', name: 'low-poly-house-archasion', category: 'architecture' },
+            { id: 'REPLACE_WITH_BUILDING_ID_1', name: 'low-poly-cottage', category: 'architecture' },
+            { id: 'REPLACE_WITH_BUILDING_ID_2', name: 'low-poly-windmill', category: 'architecture' },
+            { id: 'REPLACE_WITH_BUILDING_ID_3', name: 'low-poly-barn', category: 'architecture' },
+            { id: 'REPLACE_WITH_BUILDING_ID_4', name: 'low-poly-tower', category: 'architecture' },
+            { id: 'REPLACE_WITH_BUILDING_ID_5', name: 'low-poly-bridge', category: 'architecture' },
+            { id: 'REPLACE_WITH_BUILDING_ID_6', name: 'low-poly-gazebo', category: 'architecture' },
+            { id: 'REPLACE_WITH_BUILDING_ID_7', name: 'low-poly-well', category: 'architecture' },
+            { id: 'REPLACE_WITH_BUILDING_ID_8', name: 'low-poly-stable', category: 'architecture' },
+            { id: 'REPLACE_WITH_BUILDING_ID_9', name: 'low-poly-blacksmith', category: 'architecture' },
+            { id: 'REPLACE_WITH_BUILDING_ID_10', name: 'low-poly-market-stall', category: 'architecture' },
+            { id: 'REPLACE_WITH_BUILDING_ID_11', name: 'low-poly-tent', category: 'architecture' },
+            { id: 'REPLACE_WITH_BUILDING_ID_12', name: 'low-poly-campfire', category: 'architecture' },
+            { id: 'REPLACE_WITH_BUILDING_ID_13', name: 'low-poly-fence-pack', category: 'architecture' },
+            { id: 'REPLACE_WITH_BUILDING_ID_14', name: 'low-poly-gate', category: 'architecture' },
+            { id: 'REPLACE_WITH_BUILDING_ID_15', name: 'low-poly-wall-sections', category: 'architecture' },
+            { id: 'REPLACE_WITH_BUILDING_ID_16', name: 'low-poly-stairs-steps', category: 'architecture' },
+            { id: 'REPLACE_WITH_BUILDING_ID_17', name: 'low-poly-lamp-post', category: 'architecture' },
+            { id: 'REPLACE_WITH_BUILDING_ID_18', name: 'low-poly-sign-post', category: 'architecture' },
+
+            // ===== ARCHITECTURE: INTERIOR PROPS =====
+            { id: 'REPLACE_WITH_INTERIOR_ID_1', name: 'low-poly-table-chair', category: 'architecture' },
+            { id: 'REPLACE_WITH_INTERIOR_ID_2', name: 'low-poly-bed', category: 'architecture' },
+            { id: 'REPLACE_WITH_INTERIOR_ID_3', name: 'low-poly-chest', category: 'architecture' },
+            { id: 'REPLACE_WITH_INTERIOR_ID_4', name: 'low-poly-bookshelf', category: 'architecture' },
+            { id: 'REPLACE_WITH_INTERIOR_ID_5', name: 'low-poly-cauldron', category: 'architecture' },
+            { id: 'REPLACE_WITH_INTERIOR_ID_6', name: 'low-poly-anvil', category: 'architecture' },
+            { id: 'REPLACE_WITH_INTERIOR_ID_7', name: 'low-poly-weapon-rack', category: 'architecture' },
+            { id: 'REPLACE_WITH_INTERIOR_ID_8', name: 'low-poly-potion-shelf', category: 'architecture' },
+
+            // ===== PROPS: CRATES, BARRELS, CONTAINERS =====
+            { id: 'REPLACE_WITH_PROP_ID_1', name: 'low-poly-crate-pack', category: 'props' },
+            { id: 'REPLACE_WITH_PROP_ID_2', name: 'low-poly-barrel-pack', category: 'props' },
+            { id: 'REPLACE_WITH_PROP_ID_3', name: 'low-poly-box-pack', category: 'props' },
+            { id: 'REPLACE_WITH_PROP_ID_4', name: 'low-poly-sack-pack', category: 'props' },
+            { id: 'REPLACE_WITH_PROP_ID_5', name: 'low-poly-basket', category: 'props' },
+            { id: 'REPLACE_WITH_PROP_ID_6', name: 'low-poly-jar-pack', category: 'props' },
+            { id: 'REPLACE_WITH_PROP_ID_7', name: 'low-poly-vase', category: 'props' },
+            { id: 'REPLACE_WITH_PROP_ID_8', name: 'low-poly-potion-bottle', category: 'props' },
+            { id: 'REPLACE_WITH_PROP_ID_9', name: 'low-poly-coin-pile', category: 'props' },
+            { id: 'REPLACE_WITH_PROP_ID_10', name: 'low-poly-gem-pile', category: 'props' },
+            { id: 'REPLACE_WITH_PROP_ID_11', name: 'low-poly-key', category: 'props' },
+            { id: 'REPLACE_WITH_PROP_ID_12', name: 'low-poly-treasure-map', category: 'props' },
+            { id: 'REPLACE_WITH_PROP_ID_13', name: 'low-poly-scroll', category: 'props' },
+            { id: 'REPLACE_WITH_PROP_ID_14', name: 'low-poly-candle', category: 'props' },
+            { id: 'REPLACE_WITH_PROP_ID_15', name: 'low-poly-lantern', category: 'props' },
+            { id: 'REPLACE_WITH_PROP_ID_16', name: 'low-poly-torch', category: 'props' },
+
+            // ===== PROPS: TOOLS & WEAPONS =====
+            { id: 'REPLACE_WITH_TOOL_ID_1', name: 'low-poly-sword', category: 'props' },
+            { id: 'REPLACE_WITH_TOOL_ID_2', name: 'low-poly-axe', category: 'props' },
+            { id: 'REPLACE_WITH_TOOL_ID_3', name: 'low-poly-pickaxe', category: 'props' },
+            { id: 'REPLACE_WITH_TOOL_ID_4', name: 'low-poly-hammer', category: 'props' },
+            { id: 'REPLACE_WITH_TOOL_ID_5', name: 'low-poly-shovel', category: 'props' },
+            { id: 'REPLACE_WITH_TOOL_ID_6', name: 'low-poly-fishing-rod', category: 'props' },
+            { id: 'REPLACE_WITH_TOOL_ID_7', name: 'low-poly-bow', category: 'props' },
+            { id: 'REPLACE_WITH_TOOL_ID_8', name: 'low-poly-staff', category: 'props' },
+            { id: 'REPLACE_WITH_TOOL_ID_9', name: 'low-poly-shield', category: 'props' },
+
+            // ===== CHARACTERS & NPCS =====
             { id: '120266001660944', name: 'blacksmith-potion-witch-npcs', category: 'characters' },
-            { id: '86779459955506', name: 'simulator-reward-vfx', category: 'effects' }
+            { id: 'REPLACE_WITH_NPC_ID_1', name: 'low-poly-villager', category: 'characters' },
+            { id: 'REPLACE_WITH_NPC_ID_2', name: 'low-poly-merchant', category: 'characters' },
+            { id: 'REPLACE_WITH_NPC_ID_3', name: 'low-poly-guard', category: 'characters' },
+            { id: 'REPLACE_WITH_NPC_ID_4', name: 'low-poly-wizard', category: 'characters' },
+            { id: 'REPLACE_WITH_NPC_ID_5', name: 'low-poly-knight', category: 'characters' },
+            { id: 'REPLACE_WITH_NPC_ID_6', name: 'low-poly-archer', category: 'characters' },
+            { id: 'REPLACE_WITH_NPC_ID_7', name: 'low-poly-child', category: 'characters' },
+            { id: 'REPLACE_WITH_NPC_ID_8', name: 'low-poly-elder', category: 'characters' },
+
+            // ===== PETS & SLIMES =====
+            { id: '84934623189958', name: 'astro-cat-nebula-slime', category: 'pets' },
+            { id: 'REPLACE_WITH_PET_ID_1', name: 'low-poly-slime-blue', category: 'pets' },
+            { id: 'REPLACE_WITH_PET_ID_2', name: 'low-poly-slime-green', category: 'pets' },
+            { id: 'REPLACE_WITH_PET_ID_3', name: 'low-poly-slime-red', category: 'pets' },
+            { id: 'REPLACE_WITH_PET_ID_4', name: 'low-poly-slime-purple', category: 'pets' },
+            { id: 'REPLACE_WITH_PET_ID_5', name: 'low-poly-slime-gold', category: 'pets' },
+            { id: 'REPLACE_WITH_PET_ID_6', name: 'low-poly-slime-rainbow', category: 'pets' },
+            { id: 'REPLACE_WITH_PET_ID_7', name: 'low-poly-slime-metal', category: 'pets' },
+            { id: 'REPLACE_WITH_PET_ID_8', name: 'low-poly-slime-crystal', category: 'pets' },
+            { id: 'REPLACE_WITH_PET_ID_9', name: 'low-poly-bunny', category: 'pets' },
+            { id: 'REPLACE_WITH_PET_ID_10', name: 'low-poly-fox', category: 'pets' },
+            { id: 'REPLACE_WITH_PET_ID_11', name: 'low-poly-cat', category: 'pets' },
+            { id: 'REPLACE_WITH_PET_ID_12', name: 'low-poly-dog', category: 'pets' },
+            { id: 'REPLACE_WITH_PET_ID_13', name: 'low-poly-bird', category: 'pets' },
+            { id: 'REPLACE_WITH_PET_ID_14', name: 'low-poly-dragon-whelp', category: 'pets' },
+            { id: 'REPLACE_WITH_PET_ID_15', name: 'low-poly-phoenix', category: 'pets' },
+            { id: 'REPLACE_WITH_PET_ID_16', name: 'low-poly-unicorn', category: 'pets' },
+
+            // ===== EFFECTS & VFX =====
+            { id: '86779459955506', name: 'simulator-reward-vfx', category: 'effects' },
+            { id: 'REPLACE_WITH_VFX_ID_1', name: 'low-poly-particle-pack', category: 'effects' },
+            { id: 'REPLACE_WITH_VFX_ID_2', name: 'low-poly-explosion', category: 'effects' },
+            { id: 'REPLACE_WITH_VFX_ID_3', name: 'low-poly-sparkles', category: 'effects' },
+            { id: 'REPLACE_WITH_VFX_ID_4', name: 'low-poly-smoke', category: 'effects' },
+            { id: 'REPLACE_WITH_VFX_ID_5', name: 'low-poly-fire', category: 'effects' },
+            { id: 'REPLACE_WITH_VFX_ID_6', name: 'low-poly-magic-circle', category: 'effects' },
+            { id: 'REPLACE_WITH_VFX_ID_7', name: 'low-poly-heal-effect', category: 'effects' },
+            { id: 'REPLACE_WITH_VFX_ID_8', name: 'low-poly-level-up', category: 'effects' },
+            { id: 'REPLACE_WITH_VFX_ID_9', name: 'low-poly-coin-pop', category: 'effects' },
+            { id: 'REPLACE_WITH_VFX_ID_10', name: 'low-poly-damage-number', category: 'effects' },
+
+            // ===== EGGS & GACHA =====
+            { id: '95361079476633', name: 'dragon-gacha-egg-royal-boss-chest', category: 'props' },
+            { id: 'REPLACE_WITH_EGG_ID_1', name: 'low-poly-common-egg', category: 'props' },
+            { id: 'REPLACE_WITH_EGG_ID_2', name: 'low-poly-rare-egg', category: 'props' },
+            { id: 'REPLACE_WITH_EGG_ID_3', name: 'low-poly-epic-egg', category: 'props' },
+            { id: 'REPLACE_WITH_EGG_ID_4', name: 'low-poly-legendary-egg', category: 'props' },
+            { id: 'REPLACE_WITH_EGG_ID_5', name: 'low-poly-mythic-egg', category: 'props' },
+            { id: 'REPLACE_WITH_EGG_ID_6', name: 'low-poly-event-egg', category: 'props' },
+
+            // ===== VEHICLES & MOUNTS =====
+            { id: 'REPLACE_WITH_MOUNT_ID_1', name: 'low-poly-cart', category: 'props' },
+            { id: 'REPLACE_WITH_MOUNT_ID_2', name: 'low-poly-horse', category: 'pets' },
+            { id: 'REPLACE_WITH_MOUNT_ID_3', name: 'low-poly-boat', category: 'props' },
+            { id: 'REPLACE_WITH_MOUNT_ID_4', name: 'low-poly-balloon', category: 'props' },
+            { id: 'REPLACE_WITH_MOUNT_ID_5', name: 'low-poly-flying-carpet', category: 'props' },
+
+            // ===== UI & DECORATIVE =====
+            { id: 'REPLACE_WITH_UI_ID_1', name: 'low-poly-coin-icon', category: 'props' },
+            { id: 'REPLACE_WITH_UI_ID_2', name: 'low-poly-gem-icon', category: 'props' },
+            { id: 'REPLACE_WITH_UI_ID_3', name: 'low-poly-heart-icon', category: 'props' },
+            { id: 'REPLACE_WITH_UI_ID_4', name: 'low-poly-star-icon', category: 'props' },
+            { id: 'REPLACE_WITH_UI_ID_5', name: 'low-poly-trophy', category: 'props' },
+            { id: 'REPLACE_WITH_UI_ID_6', name: 'low-poly-medal', category: 'props' },
+            { id: 'REPLACE_WITH_UI_ID_7', name: 'low-poly-flag', category: 'props' },
+            { id: 'REPLACE_WITH_UI_ID_8', name: 'low-poly-banner', category: 'props' },
           ];
+
           const selected = candidates.filter(x =>
             process.env.INCLUDE_SLIMES === 'true' || x.category !== 'pets'
           );
           const report = [];
           for (const item of selected) {
+            // Skip placeholder IDs
+            if (item.id.startsWith('REPLACE_')) {
+              report.push({ ...item, status: 'SKIPPED_PLACEHOLDER' });
+              continue;
+            }
             const url = `https://apis.roblox.com/asset-delivery-api/v1/assetId/${item.id}`;
             try {
               const response = await fetch(url, { headers: { 'x-api-key': apiKey, 'Accept': '*/*' }, redirect: 'follow' });
@@ -88,7 +262,8 @@ jobs:
             results: report
           }, null, 2) + '\n');
           const good = report.filter(x => x.status === 'DOWNLOADED_UNREVIEWED').length;
-          console.log(`Downloaded ${good} / ${report.length} candidate models.`);
+          const skipped = report.filter(x => x.status === 'SKIPPED_PLACEHOLDER').length;
+          console.log(`Downloaded ${good} / ${report.length} candidate models. Skipped ${skipped} placeholders.`);
           if (good === 0) process.exitCode = 1;
           NODE
 
