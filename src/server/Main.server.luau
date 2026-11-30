@@ -204,7 +204,9 @@ local function recalcIncome(player)
     if not profile then return end
     profile.Passes = type(profile.Passes) == "table" and profile.Passes or {}
     local total = 0
-    for _, slime in pairs(profile.Slimes) do total += slime.Income or 0 end
+    for _, slime in pairs(runtimeSlimes[player] or {}) do
+        if slime.State == "Placed" then total += slime.Income or 0 end
+    end
     local friends = 0
     for _, other in ipairs(Players:GetPlayers()) do
         if other ~= player then
@@ -269,6 +271,7 @@ local function attachStealPrompt(model, slimeId)
         weld.Part0, weld.Part1 = thiefRoot, model.PrimaryPart
         weld.Parent = model.PrimaryPart
         stealState[thief] = { Slime = slime, Owner = owner, Started = now(), Weld = weld }
+        recalcIncome(owner)
         task.delay(Config.STEAL.ESCAPE_SECONDS, function()
             local state = stealState[thief]
             if state and state.Slime.Id == slimeId then
@@ -450,6 +453,7 @@ local function createBonk(player)
                     end
                     slime.State = "Placed"
                     stealState[thief] = nil
+                    recalcIncome(player)
                     b.AssemblyLinearVelocity = (b.Position - a.Position).Unit * Config.STEAL.BONK_KNOCKBACK + Vector3.new(0, 25, 0)
                 end
             end
@@ -804,7 +808,9 @@ task.spawn(function()
                 local income = player:GetAttribute("IncomePerSecond") or 0
                 if income > 0 then
                     local baseIncome = 0
-                    for _, slime in pairs(profile.Slimes) do baseIncome += math.max(0, slime.Income or 0) end
+                    for _, slime in pairs(runtimeSlimes[player] or {}) do
+                        if slime.State == "Placed" then baseIncome += math.max(0, slime.Income or 0) end
+                    end
                     local incomeMultiplier = baseIncome > 0 and income / baseIncome or 1
                     for _, slime in pairs(runtimeSlimes[player] or {}) do
                         local earned = math.floor(math.max(0, slime.Income or 0) * incomeMultiplier)
