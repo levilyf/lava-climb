@@ -19,36 +19,37 @@ end
 local function button(parent,txt,size,pos,color)
  local b=Instance.new("TextButton");b.Size=size;b.Position=pos;b.BackgroundColor3=color;b.Text=txt;b.TextColor3=Config.PALETTE.DARK;b.Font=Enum.Font.FredokaOne;b.TextScaled=true;b.Parent=parent;corner(b,16);return b
 end
-local top=Instance.new("Frame");top.Size=UDim2.new(1,-24,0,108);top.Position=UDim2.fromOffset(12,8);top.BackgroundColor3=Config.PALETTE.WHITE;top.BackgroundTransparency=0.08;top.Parent=gui;corner(top,18)
-local cash=label(top,"$0",UDim2.new(.42,0,0,32),UDim2.fromOffset(12,6),24)
-local gems=label(top,"◆ 0",UDim2.new(.3,0,0,30),UDim2.new(.68,0,0,6),20,Config.PALETTE.GRAPE)
-local income=label(top,"+$0/sec",UDim2.new(.42,0,0,24),UDim2.fromOffset(12,40),16)
-local zone=label(top,"MEADOW",UDim2.new(.5,0,0,24),UDim2.new(.48,0,0,40),16)
-local power=label(top,"PICKAXE +1",UDim2.new(.5,0,0,24),UDim2.fromOffset(12,74),15)
-local smash=button(gui,"HOLD TO SMASH",UDim2.fromOffset(190,70),UDim2.new(.5,-95,1,-92),Config.PALETTE.PINK)
-local upgrade=button(gui,"+1 POWER",UDim2.fromOffset(110,48),UDim2.new(1,-122,1,-150),Config.PALETTE.LEMON)
-local padUpgrade=button(gui,"+1 PAD",UDim2.fromOffset(110,44),UDim2.new(1,-122,1,-202),Config.PALETTE.SKY)
-local odds=button(gui,"ODDS",UDim2.fromOffset(86,40),UDim2.new(1,-98,0,222),Config.PALETTE.LEMON)
-local mega=button(gui,"MEGA SMASH",UDim2.fromOffset(150,54),UDim2.new(.5,-75,1,-168),Config.PALETTE.LEMON);mega.Visible=false
-local ride=button(gui,"RIDE",UDim2.fromOffset(86,46),UDim2.new(0,12,1,-150),Config.PALETTE.MINT)
-local daily=button(gui,"DAILY",UDim2.fromOffset(86,40),UDim2.new(0,12,0,126),Config.PALETTE.SKY)
-local nextZone=button(gui,"NEXT ZONE",UDim2.fromOffset(110,42),UDim2.new(1,-122,0,126),Config.PALETTE.GRAPE)
-local rebirth=button(gui,"REBIRTH",UDim2.fromOffset(86,40),UDim2.new(0,12,0,174),Config.PALETTE.LEMON)
-local quests=button(gui,"QUESTS",UDim2.fromOffset(86,40),UDim2.new(0,12,0,222),Config.PALETTE.PINK)
-local slimedex=button(gui,"SLIMEDEX",UDim2.fromOffset(86,40),UDim2.new(0,12,0,270),Config.PALETTE.GRAPE)
-local settings=button(gui,"SETTINGS",UDim2.fromOffset(86,40),UDim2.new(1,-98,0,270),Config.PALETTE.WHITE)
-local invite=button(gui,"INVITE",UDim2.fromOffset(86,40),UDim2.new(1,-98,0,174),Config.PALETTE.SKY)
-local toast=label(gui,"",UDim2.new(.82,0,0,46),UDim2.new(.09,0,.36,0),22);toast.BackgroundColor3=Config.PALETTE.LEMON;toast.BackgroundTransparency=0;toast.Visible=false;corner(toast,14)
-local panel=Instance.new("Frame");panel.Size=UDim2.new(.84,0,0,230);panel.Position=UDim2.new(.08,0,.3,0);panel.BackgroundColor3=Config.PALETTE.WHITE;panel.Visible=false;panel.Parent=gui;corner(panel,18)
-local ptitle=label(panel,"DAILY REWARD",UDim2.new(1,-20,0,40),UDim2.fromOffset(10,8),22)
-local pbody=label(panel,"7-day streak rewards. Day 7 gives a guaranteed Epic slime.",UDim2.new(1,-28,0,110),UDim2.fromOffset(14,58),17);pbody.TextWrapped=true;pbody.TextYAlignment=Enum.TextYAlignment.Top
-local claim=button(panel,"CLAIM",UDim2.fromOffset(100,42),UDim2.new(0,12,1,-54),Config.PALETTE.MINT)
-local close=button(panel,"CLOSE",UDim2.fromOffset(100,42),UDim2.new(1,-112,1,-54),Config.PALETTE.PINK)
+-- Compact, responsive HUD. Keep the play space visible; secondary actions live in slim side rails.
+local top=Instance.new("Frame");top.Size=UDim2.new(1,-32,0,76);top.Position=UDim2.fromOffset(16,8);top.BackgroundColor3=Config.PALETTE.WHITE;top.BackgroundTransparency=0.08;top.Parent=gui;corner(top,18)
+local cash=label(top,"$0",UDim2.new(.28,0,0,30),UDim2.fromOffset(18,7),23)
+local income=label(top,"+$0/sec",UDim2.new(.28,0,0,22),UDim2.fromOffset(18,39),14)
+local gems=label(top,"◆ 0",UDim2.new(.2,0,0,28),UDim2.new(.78,-8,0,8),19,Config.PALETTE.GRAPE)
+local zone=label(top,"MEADOW",UDim2.new(.44,0,0,28),UDim2.new(.38,0,0,10),17)
+local power=label(top,"PICKAXE +1",UDim2.new(.44,0,0,20),UDim2.new(.38,0,0,42),13)
+local smash=button(gui,"HOLD TO SMASH",UDim2.fromOffset(178,60),UDim2.new(.5,-89,1,-76),Config.PALETTE.PINK)
+local upgrade=button(gui,"POWER  $25",UDim2.fromOffset(104,40),UDim2.new(1,-118,1,-132),Config.PALETTE.LEMON)
+local padUpgrade=button(gui,"PADS",UDim2.fromOffset(104,36),UDim2.new(1,-118,1,-174),Config.PALETTE.SKY)
+local odds=button(gui,"ODDS",UDim2.fromOffset(74,34),UDim2.new(1,-88,0,188),Config.PALETTE.LEMON)
+local mega=button(gui,"MEGA SMASH",UDim2.fromOffset(138,46),UDim2.new(.5,-69,1,-142),Config.PALETTE.LEMON);mega.Visible=false
+local ride=button(gui,"RIDE",UDim2.fromOffset(74,36),UDim2.new(0,12,1,-120),Config.PALETTE.MINT)
+local daily=button(gui,"DAILY",UDim2.fromOffset(74,34),UDim2.new(0,12,0,100),Config.PALETTE.SKY)
+local nextZone=button(gui,"ZONE",UDim2.fromOffset(74,34),UDim2.new(1,-88,0,100),Config.PALETTE.GRAPE)
+local rebirth=button(gui,"REBIRTH",UDim2.fromOffset(74,34),UDim2.new(0,12,0,140),Config.PALETTE.LEMON)
+local quests=button(gui,"QUESTS",UDim2.fromOffset(74,34),UDim2.new(0,12,0,180),Config.PALETTE.PINK)
+local slimedex=button(gui,"DEX",UDim2.fromOffset(74,34),UDim2.new(0,12,0,220),Config.PALETTE.GRAPE)
+local settings=button(gui,"SETTINGS",UDim2.fromOffset(74,34),UDim2.new(1,-88,0,228),Config.PALETTE.WHITE)
+local invite=button(gui,"INVITE",UDim2.fromOffset(74,34),UDim2.new(1,-88,0,140),Config.PALETTE.SKY)
+local toast=label(gui,"",UDim2.new(.7,0,0,38),UDim2.new(.15,0,.34,0),18);toast.BackgroundColor3=Config.PALETTE.LEMON;toast.BackgroundTransparency=0;toast.Visible=false;corner(toast,14)
+local panel=Instance.new("Frame");panel.Size=UDim2.new(.76,0,0,210);panel.Position=UDim2.new(.12,0,.34,0);panel.BackgroundColor3=Config.PALETTE.WHITE;panel.Visible=false;panel.Parent=gui;corner(panel,18)
+local ptitle=label(panel,"DAILY REWARD",UDim2.new(1,-20,0,36),UDim2.fromOffset(10,8),20)
+local pbody=label(panel,"7-day streak rewards. Day 7 gives a guaranteed Epic slime.",UDim2.new(1,-28,0,104),UDim2.fromOffset(14,52),15);pbody.TextWrapped=true;pbody.TextYAlignment=Enum.TextYAlignment.Top
+local claim=button(panel,"CLAIM",UDim2.fromOffset(94,38),UDim2.new(0,12,1,-48),Config.PALETTE.MINT)
+local close=button(panel,"CLOSE",UDim2.fromOffset(94,38),UDim2.new(1,-106,1,-48),Config.PALETTE.PINK)
 close.Activated:Connect(function() panel.Visible=false end)
 local state,eggId,holding=nil,"",false
 local claimMode="Daily"
 local lowGraphics=false
-local tutorial=label(gui,"STEP 1: HOLD SMASH ON THE EGG",UDim2.new(.8,0,0,36),UDim2.new(.1,0,.22,0),18,Config.PALETTE.DARK)
+local tutorial=label(gui,"STEP 1: HOLD SMASH ON THE EGG",UDim2.new(.68,0,0,30),UDim2.new(.16,0,0,91),15,Config.PALETTE.DARK)
 tutorial.BackgroundColor3=Config.PALETTE.LEMON;tutorial.BackgroundTransparency=.05;corner(tutorial,12)
 local function fmt(n)
  local suffix={"","K","M","B","T","Qa"};local i=1
