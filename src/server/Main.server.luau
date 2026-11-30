@@ -230,6 +230,10 @@ local function moveSlime(model, target, seconds)
 end
 
 local function attachStealPrompt(model, slimeId)
+    local slimeData = slimeById[slimeId]
+    local rarityIndex = 1
+    for i, rarity in ipairs(Config.RARITIES) do if slimeData and rarity.Name == slimeData.Rarity then rarityIndex = i end end
+    if rarityIndex < Config.STEAL.MIN_RARITY_INDEX then return end
     local prompt = Instance.new("ProximityPrompt")
     prompt.Name = "StealPrompt"
     prompt.ActionText = "Steal"
@@ -480,6 +484,9 @@ local function onPlayerAdded(player)
     if profile.Passes.ExtraPads then profile.Pads = math.min(Config.PADS.MAX, math.max(profile.Pads, Config.PADS.START + Config.PADS.EXTRA_PASS)) end
     local base = assignBase(player)
     if not base then player:Kick("This server is full.") return end
+    for _, pad in ipairs(base.Pads:GetChildren()) do
+        pad.Transparency = pad:GetAttribute("PadIndex") <= profile.Pads and 0 or 0.55
+    end
     player.CharacterAdded:Connect(function(character)
         local root = character:WaitForChild("HumanoidRootPart", 10)
         if root then root.CFrame = base.Spawn.CFrame * CFrame.new(0, 4, 0) end
@@ -525,6 +532,17 @@ end
 
 Players.PlayerAdded:Connect(onPlayerAdded)
 Players.PlayerRemoving:Connect(function(player)
+    local carrying = stealState[player]
+    if carrying then
+        if carrying.Weld then carrying.Weld:Destroy() end
+        local ownerBase = baseFor(carrying.Owner)
+        if ownerBase and carrying.Slime.Model and carrying.Slime.Pad then
+            carrying.Slime.Model.Parent = ownerBase.Pads
+            carrying.Slime.Model:PivotTo(carrying.Slime.Pad.CFrame * CFrame.new(0, 3, 0))
+            carrying.Slime.State = "Placed"
+        end
+        stealState[player] = nil
+    end
     for id, slime in pairs(runtimeSlimes[player] or {}) do
         slimeById[id] = nil
         if slime.Model then slime.Model:Destroy() end
@@ -790,13 +808,13 @@ task.spawn(function()
                     local incomeMultiplier = baseIncome > 0 and income / baseIncome or 1
                     for _, slime in pairs(runtimeSlimes[player] or {}) do
                         local earned = math.floor(math.max(0, slime.Income or 0) * incomeMultiplier)
-                        if profile.Passes.AutoCollect then
+                        if slime.State == "Placed" and profile.Passes.AutoCollect then
                             profile.Cash += earned
                             profile.Stats.TotalCashEarned += earned
                             local today = dayNumber()
                             if profile.Stats.DailyCashDay ~= today then profile.Stats.DailyCashDay, profile.Stats.DailyCashEarned = today, 0 end
                             profile.Stats.DailyCashEarned += earned
-                        elseif slime.Pile then
+                        elseif slime.State == "Placed" and slime.Pile then
                             local amount = (slime.Pile:GetAttribute("Amount") or 0) + earned
                             slime.Pile:SetAttribute("Amount", amount)
                             if slime.PileText then slime.PileText.Text = "$" .. formatNumber(amount) end
