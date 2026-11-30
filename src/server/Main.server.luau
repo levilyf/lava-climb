@@ -1,237 +1,566 @@
 -- ServerScriptService.Main
--- Boots round flow, player handling, tower generation, and rising lava.
+-- Server-authoritative Slime Heist loop: bases, conveyor, buying, income, collecting, theft and defense.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local Workspace = game:GetService("Workspace")
+local Lighting = game:GetService("Lighting")
+local TweenService = game:GetService("TweenService")
+local MarketplaceService = game:GetService("MarketplaceService")
+local SocialService = game:GetService("SocialService")
+local HttpService = game:GetService("HttpService")
 
-local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
-local Mutations = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Mutations"))
-local Data = require(script.Parent:WaitForChild("Data"))
-local Lava = require(script.Parent:WaitForChild("Lava"))
-local MutationEffects = require(script.Parent:WaitForChild("MutationEffects"))
-local RoundsModule = require(script.Parent:WaitForChild("Rounds"))
-local ShopService = require(script.Parent:WaitForChild("Shop"))
-local Tower = require(script.Parent:WaitForChild("Tower"))
+local Config = require(ReplicatedStorage.Shared.Config)
+local Data = require(script.Parent.Data)
+local MapBuilder = require(script.Parent.Tower)
 
-local rounds = nil
-local currentTower = nil
-local currentLava = nil
-local movementDefaults = {}
-local wantsSpectate = {}
+Players.MaxPlayers = Config.MAX_PLAYERS
+workspace.StreamingEnabled = Config.WORLD.STREAMING_ENABLED
 
-local function ensureStats(player)
-	if not player:FindFirstChild("leaderstats") then
-		local stats = Instance.new("Folder")
-		stats.Name = "leaderstats"
-		local function addValue(name)
-			local object = Instance.new("IntValue")
-			object.Name = name
-			object.Value = 0
-			object.Parent = stats
-		end
-		addValue("Stage")
-		addValue("Coins")
-		addValue("BestHeight")
-		addValue("Wins")
-		addValue("RoundsPlayed")
-		stats.Parent = player
-	end
+local remotes = ReplicatedStorage:FindFirstChild("SlimeHeistRemotes") or Instance.new("Folder")
+remotes.Name = "SlimeHeistRemotes"
+remotes.Parent = ReplicatedStorage
+local action = remotes:FindFirstChild("Action") or Instance.new("RemoteEvent")
+action.Name = "Action"
+action.Parent = remotes
+local stateRemote = remotes:FindFirstChild("State") or Instance.new("RemoteFunction")
+stateRemote.Name = "State"
+stateRemote.Parent = remotes
+
+local map = MapBuilder.build()
+local bases, playerBase, slimeById = map.Bases, {}, {}
+local lastAction, bonkReady, lockReady, stealState = {}, {}, {}, {}
+local rng = Random.new()
+local function now() return os.time() end
+local function dayNumber() return math.floor(now() / 86400) end
+
+Lighting.Technology = Enum.Technology.Future
+Lighting.ClockTime = Config.LIGHTING.CLOCK_TIME
+Lighting.Brightness = Config.LIGHTING.BRIGHTNESS
+local atmosphere = Instance.new("Atmosphere")
+atmosphere.Density = Config.LIGHTING.ATMOSPHERE_DENSITY
+atmosphere.Parent = Lighting
+local bloom = Instance.new("BloomEffect")
+bloom.Intensity = Config.LIGHTING.BLOOM_INTENSITY
+bloom.Parent = Lighting
+local correction = Instance.new("ColorCorrectionEffect")
+correction.Saturation = Config.LIGHTING.SATURATION
+correction.Parent = Lighting
+local rays = Instance.new("SunRaysEffect")
+rays.Intensity = Config.LIGHTING.SUN_RAYS_INTENSITY
+rays.Parent = Lighting
+
+local function makeValue(parent, className, name, value)
+    local item = Instance.new(className)
+    item.Name = name
+    item.Value = value
+    item.Parent = parent
+    return item
 end
 
-local function getHumanoid(player)
-	local character = player.Character
-	return character and character:FindFirstChildOfClass("Humanoid") or nil
+local function statsFor(player, profile)
+    local folder = player:FindFirstChild("leaderstats") or Instance.new("Folder")
+    folder.Name = "leaderstats"
+    folder.Parent = player
+    local cash = folder:FindFirstChild("Cash") or makeValue(folder, "IntValue", "Cash", 0)
+    local gems = folder:FindFirstChild("Gems") or makeValue(folder, "IntValue", "Gems", 0)
+    cash.Value, gems.Value = profile.Cash, profile.Gems
+    player:SetAttribute("IncomePerSecond", 0)
+    player:SetAttribute("Rebirths", profile.Rebirths)
 end
 
-local function captureMovement(player, humanoid)
-	local userId = player.UserId
-	if not movementDefaults[userId] then
-		movementDefaults[userId] = {
-			WalkSpeed = humanoid.WalkSpeed,
-			UseJumpPower = humanoid.UseJumpPower,
-			JumpPower = humanoid.JumpPower,
-			JumpHeight = humanoid.JumpHeight,
-		}
-	end
+local function updateStats(player)
+    local profile = Data.get(player)
+    local stats = player:FindFirstChild("leaderstats")
+    if profile and stats then
+        stats.Cash.Value, stats.Gems.Value = profile.Cash, profile.Gems
+        player:SetAttribute("Rebirths", profile.Rebirths)
+    end
 end
 
-local function teleport(character, cframe)
-	local root = character:WaitForChild("HumanoidRootPart", 10)
-	if root then
-		root.CFrame = cframe
-		root.AssemblyLinearVelocity = Vector3.zero
-		root.AssemblyAngularVelocity = Vector3.zero
-	end
+local function baseFor(player) return playerBase[player] end
+local function freePad(base, profile)
+    for _, pad in ipairs(base.Pads:GetChildren()) do
+        local index = pad:GetAttribute("PadIndex")
+        if index <= profile.Pads and not pad:GetAttribute("Occupied") then return pad end
+    end
+    return nil
 end
 
-local function spectatorPosition(player)
-	local offset = (player.UserId % 5 - 2) * 3
-	return currentTower.SpawnCFrame + Vector3.new(offset, 0, offset)
+local function rarityFor(player)
+    local profile = Data.get(player)
+    local weights, total = {}, 0
+    for i, rarity in ipairs(Config.RARITIES) do
+        local shift = (profile and profile.Rebirths or 0) * Config.REBIRTH.ODDS_SHIFT_PER_REBIRTH
+        local weight = rarity.Weight
+        if i >= 3 then weight *= (1 + shift * (i - 2)) end
+        if profile and profile.Passes.LuckyBelt then weight *= (i >= 3 and 1.08 or 0.98) end
+        weights[i] = weight
+        total += weight
+    end
+    local roll, cursor = rng:NextNumber(0, total), 0
+    for i, rarity in ipairs(Config.RARITIES) do
+        cursor += weights[i]
+        if roll <= cursor then return rarity, i end
+    end
+    return Config.RARITIES[1], 1
 end
 
-local function setSpectating(player, enabled, moveToTower)
-	wantsSpectate[player.UserId] = enabled
-	player:SetAttribute("IsSpectating", enabled)
-
-	local humanoid = getHumanoid(player)
-	if not humanoid then
-		return
-	end
-
-	local defaults = movementDefaults[player.UserId]
-	if enabled then
-		humanoid.WalkSpeed = 0
-		humanoid.UseJumpPower = true
-		humanoid.JumpPower = 0
-	elseif defaults then
-		humanoid.WalkSpeed = defaults.WalkSpeed
-		humanoid.UseJumpPower = defaults.UseJumpPower
-		if defaults.UseJumpPower then
-			humanoid.JumpPower = defaults.JumpPower
-		else
-			humanoid.JumpHeight = defaults.JumpHeight
-		end
-	end
-
-	if enabled and moveToTower and currentTower and player.Character then
-		teleport(player.Character, spectatorPosition(player))
-	end
+local function mutationFor()
+    local roll = rng:NextNumber(0, 100)
+    local cursor = 0
+    for _, mutation in ipairs(Config.MUTATIONS) do
+        cursor += mutation.Chance
+        if roll <= cursor then return mutation end
+    end
+    return Config.MUTATIONS[#Config.MUTATIONS]
 end
 
-local function onCharacter(player, character)
-	local humanoid = character:WaitForChild("Humanoid", 10)
-	if not humanoid then
-		return
-	end
-	captureMovement(player, humanoid)
-	setSpectating(player, wantsSpectate[player.UserId] == true, false)
-	if wantsSpectate[player.UserId] and currentTower then
-		teleport(character, spectatorPosition(player))
-	end
+local function makeSlime(parent, rarity, mutation)
+    local model = Instance.new("Model")
+    model.Name = "Slime"
+    local body = Instance.new("Part")
+    body.Name = "Body"
+    body.Shape = Enum.PartType.Ball
+    body.Size = Vector3.new(4, 3.2, 4)
+    body.Anchored = true
+    body.CanCollide = false
+    body.Material = Enum.Material.SmoothPlastic
+    body.Color = mutation.Name == "Normal" and rarity.Color or mutation.Color
+    body.Transparency = 0.08
+    body.Parent = model
+    model.PrimaryPart = body
+    for _, eyeX in ipairs({-0.65, 0.65}) do
+        local eye = Instance.new("Part")
+        eye.Name = "Eye"
+        eye.Shape = Enum.PartType.Ball
+        eye.Size = Vector3.new(0.42, 0.5, 0.2)
+        eye.Color = Config.PALETTE.DARK
+        eye.Material = Enum.Material.SmoothPlastic
+        eye.Anchored = false
+        eye.CanCollide = false
+        eye.CFrame = body.CFrame * CFrame.new(eyeX, 0.35, -1.88)
+        eye.Parent = model
+        local weld = Instance.new("WeldConstraint")
+        weld.Part0, weld.Part1 = body, eye
+        weld.Parent = body
+    end
+    local light = Instance.new("PointLight")
+    light.Color = body.Color
+    light.Range = rarity.Name == "Common" and 5 or 10
+    light.Brightness = rarity.Name == "Mythic" and 2.5 or 0.7
+    light.Parent = body
+    if rarity.Name == "Legendary" or rarity.Name == "Mythic" then
+        local beam = Instance.new("Part")
+        beam.Name = "RarityBeam"
+        beam.Anchored = true
+        beam.CanCollide = false
+        beam.Material = Enum.Material.Neon
+        beam.Color = body.Color
+        beam.Transparency = 0.55
+        beam.Size = Vector3.new(0.5, 26, 0.5)
+        beam.Parent = model
+        beam.CFrame = body.CFrame * CFrame.new(0, 13, 0)
+    end
+    model.Parent = parent
+    model:SetAttribute("Rarity", rarity.Name)
+    model:SetAttribute("Mutation", mutation.Name)
+    model:SetAttribute("Income", rarity.Income * mutation.Multiplier)
+    return model
+end
 
-	humanoid.Died:Connect(function()
-		if rounds then
-			rounds:playerDied(player)
-		end
-	end)
+local function formatNumber(n)
+    local suffixes = {"", "K", "M", "B", "T", "Qa"}
+    local value, index = n, 1
+    while value >= 1000 and index < #suffixes do value, index = value / 1000, index + 1 end
+    if index == 1 then return tostring(math.floor(value)) end
+    return string.format("%.1f%s", value, suffixes[index])
+end
+
+local function recalcIncome(player)
+    local profile = Data.get(player)
+    if not profile then return end
+    local total = 0
+    for _, slime in pairs(profile.Slimes) do total += slime.Income or 0 end
+    local friends = 0
+    for _, other in ipairs(Players:GetPlayers()) do
+        if other ~= player then
+            local ok, isFriend = pcall(function() return player:IsFriendsWith(other.UserId) end)
+            if ok and isFriend then friends += 1 end
+        end
+    end
+    local socialBonus = math.min(Config.SOCIAL.MAX_FRIEND_BONUS, friends * Config.SOCIAL.INCOME_PER_FRIEND)
+    local multiplier = 1 + profile.Rebirths * Config.REBIRTH.INCOME_BONUS
+    if profile.Passes.DoubleCash then multiplier *= 2 end
+    if profile.Passes.VIP then multiplier *= 1.15 end
+    player:SetAttribute("IncomePerSecond", math.floor(total * multiplier * (1 + socialBonus)))
+end
+
+local function moveSlime(model, target, seconds)
+    if not model or not model.PrimaryPart then return end
+    local body = model.PrimaryPart
+    local targetCF = CFrame.new(target + Vector3.new(0, 2.3, 0))
+    local tween = TweenService:Create(body, TweenInfo.new(seconds, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {CFrame = targetCF})
+    tween:Play()
+    tween.Completed:Wait()
+end
+
+local function attachStealPrompt(model, slimeId)
+    local prompt = Instance.new("ProximityPrompt")
+    prompt.Name = "StealPrompt"
+    prompt.ActionText = "Steal"
+    prompt.ObjectText = model:GetAttribute("Rarity") .. " Slime"
+    prompt.HoldDuration = Config.STEAL.PROMPT_HOLD_SECONDS
+    prompt.MaxActivationDistance = 10
+    prompt.RequiresLineOfSight = false
+    prompt.Parent = model.PrimaryPart
+    prompt.Triggered:Connect(function(thief)
+        local slime = slimeById[slimeId]
+        if not slime or slime.Owner == thief or slime.State ~= "Placed" then return end
+        local owner, ownerBase = slime.Owner, baseFor(slime.Owner)
+        local profile = Data.get(thief)
+        local ownerProfile = Data.get(owner)
+        if not profile or not ownerProfile or not ownerBase then return end
+        if now() - (profile.Stats.FirstJoin or now()) < Config.STEAL.PROTECTION_SECONDS then return end
+        if ownerBase.LockedUntil > now() then return end
+        local rarityIndex = 1
+        for i, rarity in ipairs(Config.RARITIES) do if rarity.Name == slime.Rarity then rarityIndex = i end end
+        if rarityIndex < Config.STEAL.MIN_RARITY_INDEX then return end
+        if stealState[thief] then return end
+        local thiefBase = baseFor(thief)
+        if not thiefBase then return end
+        slime.State = "Carried"
+        slimeById[slimeId] = slime
+        local thiefRoot = thief.Character and thief.Character:FindFirstChild("HumanoidRootPart")
+        if not thiefRoot then slime.State = "Placed" return end
+        model.Parent = workspace
+        model:PivotTo(thiefRoot.CFrame * CFrame.new(0, 4, -3))
+        local weld = Instance.new("WeldConstraint")
+        weld.Part0, weld.Part1 = thiefRoot, model.PrimaryPart
+        weld.Parent = model.PrimaryPart
+        stealState[thief] = { Slime = slime, Owner = owner, Started = now(), Weld = weld }
+        task.delay(Config.STEAL.ESCAPE_SECONDS, function()
+            local state = stealState[thief]
+            if state and state.Slime.Id == slimeId then
+                if state.Weld then state.Weld:Destroy() end
+                model.Parent = ownerBase.Pads
+                model:PivotTo(slime.Pad.CFrame * CFrame.new(0, 3, 0))
+                slime.State = "Placed"
+                stealState[thief] = nil
+            end
+        end)
+    end)
+end
+
+local function placeOwnedSlime(player, slimeData, pad)
+    pad:SetAttribute("Occupied", true)
+    pad.Transparency = 0.15
+    local rarity
+    for _, item in ipairs(Config.RARITIES) do if item.Name == slimeData.Rarity then rarity = item break end end
+    local mutation
+    for _, item in ipairs(Config.MUTATIONS) do if item.Name == slimeData.Mutation then mutation = item break end end
+    rarity, mutation = rarity or Config.RARITIES[1], mutation or Config.MUTATIONS[#Config.MUTATIONS]
+    local model = makeSlime(pad, rarity, mutation)
+    model:PivotTo(pad.CFrame * CFrame.new(0, 3, 0))
+    slimeData.Model, slimeData.Pad = model, pad
+    slimeData.State = "Placed"
+    attachStealPrompt(model, slimeData.Id)
+    recalcIncome(player)
+end
+
+local function buyBeltSlime(player, model, rarity, mutation)
+    local profile, base = Data.get(player), baseFor(player)
+    if not profile or not base or model:GetAttribute("Sold") then return end
+    local pad = freePad(base, profile)
+    if not pad or profile.Cash < rarity.Cost then return end
+    profile.Cash -= rarity.Cost
+    profile.Stats.TotalCashEarned += 0
+    model:SetAttribute("Sold", true)
+    local slimeId = HttpService:GenerateGUID(false)
+    local slimeData = { Id = slimeId, Rarity = rarity.Name, Mutation = mutation.Name, Income = rarity.Income * mutation.Multiplier }
+    profile.Slimes[slimeId] = slimeData
+    profile.Slimedex[rarity.Name .. ":" .. mutation.Name] = true
+    placeOwnedSlime(player, slimeData, pad)
+    model:Destroy()
+    updateStats(player)
+end
+
+local function spawnBeltSlime()
+    local rarity = rarityFor(Players:GetPlayers()[1] or {UserId = 0})
+    local mutation = mutationFor()
+    local model = makeSlime(map.Belt, rarity, mutation)
+    model:PivotTo(map.Spawn.CFrame * CFrame.new(0, 2, 0))
+    local prompt = Instance.new("ProximityPrompt")
+    prompt.ActionText = "Buy $" .. formatNumber(rarity.Cost)
+    prompt.ObjectText = mutation.Name == "Normal" and rarity.Name .. " Slime" or mutation.Name .. " " .. rarity.Name
+    prompt.HoldDuration = 0.35
+    prompt.MaxActivationDistance = 11
+    prompt.RequiresLineOfSight = false
+    prompt.Parent = model.PrimaryPart
+    prompt.Triggered:Connect(function(player) buyBeltSlime(player, model, rarity, mutation) end)
+    task.spawn(function()
+        local start = os.clock()
+        while model.Parent and os.clock() - start < Config.WORLD.SLIME_LIFETIME_SECONDS do
+            local body = model.PrimaryPart
+            if not body or model:GetAttribute("Sold") then return end
+            local progress = math.clamp((os.clock() - start) / Config.WORLD.SLIME_LIFETIME_SECONDS, 0, 1)
+            local x = map.Spawn.Position.X + (map.Exit.Position.X - map.Spawn.Position.X) * progress
+            model:PivotTo(CFrame.new(x, 4 + math.abs(math.sin(os.clock() * 4)) * 0.8, 0))
+            task.wait(0.08)
+        end
+        if model.Parent then model:Destroy() end
+    end)
+end
+
+local function assignBase(player)
+    for _, base in ipairs(bases) do
+        if not base.Owner then
+            base.Owner = player
+            playerBase[player] = base
+            base.Model:SetAttribute("OwnerUserId", player.UserId)
+            return base
+        end
+    end
+    return nil
+end
+
+local function addCollectPile(player, slimeData)
+    local pad = slimeData.Pad
+    if not pad then return end
+    local pile = Instance.new("Part")
+    pile.Name = "CashPile"
+    pile.Shape = Enum.PartType.Cylinder
+    pile.Size = Vector3.new(2.5, 0.4, 2.5)
+    pile.CFrame = pad.CFrame * CFrame.new(0, 1, 0)
+    pile.Anchored = true
+    pile.CanCollide = false
+    pile.Material = Enum.Material.Neon
+    pile.Color = Config.PALETTE.LEMON
+    pile.Parent = pad
+    pile:SetAttribute("Amount", 0)
+    local label = Instance.new("BillboardGui")
+    label.Size = UDim2.fromOffset(130, 44)
+    label.StudsOffset = Vector3.new(0, 2.5, 0)
+    label.AlwaysOnTop = true
+    label.Parent = pile
+    local text = Instance.new("TextLabel")
+    text.Size = UDim2.fromScale(1, 1)
+    text.BackgroundTransparency = 1
+    text.Font = Enum.Font.FredokaOne
+    text.TextScaled = true
+    text.TextColor3 = Config.PALETTE.DARK
+    text.Text = "$0"
+    text.Parent = label
+    pile.Touched:Connect(function(hit)
+        local character = hit:FindFirstAncestorOfClass("Model")
+        local collector = character and Players:GetPlayerFromCharacter(character)
+        if collector ~= player then return end
+        local amount = pile:GetAttribute("Amount") or 0
+        if amount <= 0 then return end
+        local profile = Data.get(player)
+        if not profile then return end
+        profile.Cash += amount
+        profile.Stats.TotalCashEarned += amount
+        local today = dayNumber()
+        if profile.Stats.DailyCashDay ~= today then profile.Stats.DailyCashDay, profile.Stats.DailyCashEarned = today, 0 end
+        profile.Stats.DailyCashEarned += amount
+        pile:SetAttribute("Amount", 0)
+        text.Text = "$0"
+        updateStats(player)
+    end)
+    slimeData.Pile = pile
+    slimeData.PileText = text
+end
+
+local function createBonk(player)
+    local tool = Instance.new("Tool")
+    tool.Name = "Bonk"
+    tool.RequiresHandle = true
+    tool.CanBeDropped = false
+    local handle = Instance.new("Part")
+    handle.Name = "Handle"
+    handle.Size = Vector3.new(1, 3, 1)
+    handle.Color = Config.PALETTE.BUBBLEGUM
+    handle.Material = Enum.Material.SmoothPlastic
+    handle.Parent = tool
+    tool.Activated:Connect(function()
+        if (bonkReady[player] or 0) > os.clock() then return end
+        bonkReady[player] = os.clock() + Config.STEAL.BONK_COOLDOWN
+        for thief, state in pairs(stealState) do
+            if state.Owner == player then
+                local a = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+                local b = thief.Character and thief.Character:FindFirstChild("HumanoidRootPart")
+                if a and b and (a.Position - b.Position).Magnitude <= Config.STEAL.BONK_RANGE then
+                    if state.Weld then state.Weld:Destroy() end
+                    local slime = state.Slime
+                    local ownerBase = baseFor(player)
+                    if ownerBase and slime.Model then
+                        slime.Model.Parent = ownerBase.Pads
+                        slime.Model:PivotTo(slime.Pad.CFrame * CFrame.new(0, 3, 0))
+                    end
+                    slime.State = "Placed"
+                    stealState[thief] = nil
+                    b.AssemblyLinearVelocity = (b.Position - a.Position).Unit * Config.STEAL.BONK_KNOCKBACK + Vector3.new(0, 25, 0)
+                end
+            end
+        end
+    end)
+    tool.Parent = player:WaitForChild("Backpack")
 end
 
 local function onPlayerAdded(player)
-	ensureStats(player)
-	wantsSpectate[player.UserId] = false
-	player.CharacterAdded:Connect(function(character)
-		onCharacter(player, character)
-	end)
-	if player.Character then
-		onCharacter(player, player.Character)
-	end
+    local profile = Data.load(player)
+    if not profile then
+        player:Kick("Your data is busy or unavailable. Please rejoin in a moment.")
+        return
+    end
+    statsFor(player, profile)
+    local base = assignBase(player)
+    if not base then player:Kick("This server is full.") return end
+    player.CharacterAdded:Connect(function(character)
+        local root = character:WaitForChild("HumanoidRootPart", 10)
+        if root then root.CFrame = base.Spawn.CFrame * CFrame.new(0, 4, 0) end
+        createBonk(player)
+    end)
+    if player.Character then
+        local root = player.Character:FindFirstChild("HumanoidRootPart")
+        if root then root.CFrame = base.Spawn.CFrame * CFrame.new(0, 4, 0) end
+        createBonk(player)
+    end
+    local lastSeen = profile.Stats.LastSeen or now()
+    local offline = math.clamp(now() - lastSeen, 0, Config.OFFLINE.MAX_SECONDS)
+    local offlineIncome = 0
+    for _, slime in pairs(profile.Slimes) do offlineIncome += (slime.Income or 0) end
+    local earned = math.floor(offlineIncome * offline * Config.OFFLINE.RATE)
+    profile.Cash += earned
+    profile.Stats.LastSeen = now()
+    updateStats(player)
+    recalcIncome(player)
+    player:SetAttribute("OfflineCash", earned)
+    createBonk(player)
+    task.delay(Config.TUTORIAL.DURATION, function()
+        if player.Parent and not profile.Tutorial.Complete then
+            profile.Tutorial.Complete = true
+        end
+    end)
 end
-
-local function playerFromHit(hit)
-	local character = hit:FindFirstAncestorOfClass("Model")
-	return character and Players:GetPlayerFromCharacter(character) or nil
-end
-
-local function beginRound(participants, roundNumber)
-	currentTower = Tower.build()
-	currentLava = Lava.create(currentTower.Map, currentTower.Bounds)
-
-	local picked = Mutations.pick(Random.new(), 1)
-	local mutationName = picked[1] or "Normal"
-	rounds:setMutation(mutationName)
-
-	currentTower.Finish.Touched:Connect(function(hit)
-		local player = playerFromHit(hit)
-		if player then
-			rounds:reachTop(player)
-		end
-	end)
-
-	Lava.start(currentLava, currentTower.TopY, function()
-		return rounds:getState() == "InRound"
-	end, MutationEffects.lavaMultiplierFor(mutationName))
-
-	for index = 1, #participants do
-		local player = participants[index]
-		setSpectating(player, false, false)
-		if player.Character then
-			teleport(player.Character, currentTower.SpawnCFrame + Vector3.new((index - 2) * 2, 0, 0))
-		end
-	end
-
-	MutationEffects.apply(mutationName)
-
-	print("[Rounds] Round " .. roundNumber .. " started")
-end
-
-local function endRound(result)
-	local winnerName = result.Winner and result.Winner.Name or "nobody"
-	print("[Rounds] Round ended: " .. winnerName .. " (" .. result.Reason .. ")")
-
-	MutationEffects.cleanup()
-
-	local participants = result.Participants or {}
-	for index = 1, #participants do
-		local player = participants[index]
-		if player.Parent == Players then
-			local height = result.Heights[player.UserId] or 0
-			local survived = result.Alive[player.UserId] == true
-			local won = result.Winner == player and result.Reason ~= "Fallen"
-			Data.applyRound(player, height, survived, won)
-		end
-	end
-
-	local currentPlayers = Players:GetPlayers()
-	for index = 1, #currentPlayers do
-		setSpectating(currentPlayers[index], true, false)
-	end
-end
-
-local function beginIntermission()
-	currentLava = nil
-	currentTower = Tower.buildLobby()
-
-	local currentPlayers = Players:GetPlayers()
-	for index = 1, #currentPlayers do
-		local player = currentPlayers[index]
-		setSpectating(player, false, false)
-		if player.Character then
-			teleport(player.Character, currentTower.SpawnCFrame)
-		end
-	end
-end
-
-rounds = RoundsModule.new({
-	Players = Players,
-	World = Workspace,
-	Durations = {
-		Intermission = Config.Round.IntermissionDuration,
-		Starting = Config.Round.StartingDuration,
-		InRound = Config.Round.RoundDuration,
-		Ended = Config.Round.EndedDuration,
-	},
-	OnStart = beginRound,
-	OnEnd = endRound,
-	OnIntermission = beginIntermission,
-	OnSpectate = setSpectating,
-	GetHeight = function(player)
-		local character = player.Character
-		local root = character and character:FindFirstChild("HumanoidRootPart")
-		if not root then
-			return 0
-		end
-		local baseY = currentTower and currentTower.SpawnCFrame.Position.Y or 0
-		return math.max(0, root.Position.Y - baseY)
-	end,
-})
 
 Players.PlayerAdded:Connect(onPlayerAdded)
-local existingPlayers = Players:GetPlayers()
-for index = 1, #existingPlayers do
-	onPlayerAdded(existingPlayers[index])
+Players.PlayerRemoving:Connect(function(player)
+    Data.unload(player)
+    local base = baseFor(player)
+    if base then base.Owner = nil base.Model:SetAttribute("OwnerUserId", nil) end
+    playerBase[player] = nil
+    stealState[player] = nil
+end)
+for _, player in ipairs(Players:GetPlayers()) do task.spawn(onPlayerAdded, player) end
+
+stateRemote.OnServerInvoke = function(player)
+    local profile = Data.get(player)
+    if not profile then return nil end
+    return { Cash = profile.Cash, Gems = profile.Gems, Income = player:GetAttribute("IncomePerSecond") or 0, Rebirths = profile.Rebirths, SlimeCount = #profile.Slimes, Pads = profile.Pads, Tutorial = profile.Tutorial, OfflineCash = player:GetAttribute("OfflineCash") or 0 }
 end
 
-beginIntermission()
-Data.start()
-ShopService.start()
-rounds:start()
+local function rateLimited(player, key, interval)
+    local stamp = os.clock()
+    lastAction[player] = lastAction[player] or {}
+    if (lastAction[player][key] or 0) > stamp then return false end
+    lastAction[player][key] = stamp + interval
+    return true
+end
+
+action.OnServerEvent:Connect(function(player, intent, payload)
+    if type(intent) ~= "string" or #intent > 32 or not rateLimited(player, intent, 0.25) then return end
+    local profile, base = Data.get(player), baseFor(player)
+    if not profile or not base then return end
+    if intent == "BaseLock" then
+        if (lockReady[player] or 0) > now() then return end
+        lockReady[player] = now() + Config.STEAL.BASE_LOCK_COOLDOWN
+        base.LockedUntil = now() + Config.STEAL.BASE_LOCK_SECONDS
+        base.LockDoor.CanCollide = true
+        task.delay(Config.STEAL.BASE_LOCK_SECONDS, function()
+            if base.LockedUntil <= now() then base.LockDoor.CanCollide = false end
+        end)
+    elseif intent == "Rebirth" then
+        if profile.Cash < Config.REBIRTH.REQUIRED_CASH or profile.Rebirths >= Config.REBIRTH.MAX then return end
+        profile.Cash, profile.Slimes = 0, {}
+        profile.Rebirths += 1
+        for _, pad in ipairs(base.Pads:GetChildren()) do
+            pad:SetAttribute("Occupied", false)
+            pad.Transparency = (pad:GetAttribute("PadIndex") <= profile.Pads) and 0 or 0.55
+            for _, child in ipairs(pad:GetChildren()) do if child.Name == "Slime" or child.Name == "CashPile" then child:Destroy() end end
+        end
+        recalcIncome(player)
+        updateStats(player)
+    elseif intent == "UpgradePads" then
+        local target = math.min(Config.PADS.MAX, profile.Pads + 1)
+        local cost = math.floor(Config.PADS.UPGRADE_BASE_COST * (Config.PADS.COST_MULTIPLIER ^ (profile.Pads - Config.PADS.START)))
+        if target > profile.Pads and profile.Cash >= cost then
+            profile.Cash -= cost
+            profile.Pads = target
+            local pad = base.Pads:FindFirstChild("Pad" .. target)
+            if pad then pad.Transparency = 0 end
+            updateStats(player)
+        end
+    elseif intent == "Invite" then
+        pcall(function() SocialService:PromptGameInvite(player) end)
+    elseif intent == "ClaimDaily" then
+        local today = dayNumber()
+        if profile.Daily.LastClaimDay == today then return end
+        local rewardDay = profile.Daily.Streak + 1
+        if rewardDay > 7 then rewardDay = 1 end
+        local reward = Config.DAILY_REWARDS[rewardDay]
+        if reward.Type == "Cash" then profile.Cash += reward.Amount
+        elseif reward.Type == "Gems" then profile.Gems += reward.Amount
+        else profile.Daily[reward.Type .. "Claimed"] = true end
+        profile.Daily.Streak = rewardDay
+        profile.Daily.LastClaimDay = today
+        profile.Daily.GraceUsed = false
+        updateStats(player)
+    end
+end)
+
+task.spawn(function()
+    while true do
+        task.wait(1)
+        for player, base in pairs(playerBase) do
+            local profile = Data.get(player)
+            if profile then
+                local income = player:GetAttribute("IncomePerSecond") or 0
+                if income > 0 then
+                    for _, slime in pairs(profile.Slimes) do
+                        if slime.Pile then
+                            local amount = (slime.Pile:GetAttribute("Amount") or 0) + math.max(0, slime.Income or 0)
+                            slime.Pile:SetAttribute("Amount", amount)
+                            if slime.PileText then slime.PileText.Text = "$" .. formatNumber(amount) end
+                        end
+                    end
+                end
+                if not profile._lastRecalc or os.clock() - profile._lastRecalc > 10 then
+                    profile._lastRecalc = os.clock()
+                    recalcIncome(player)
+                end
+            end
+        end
+    end
+end)
+
+task.spawn(function()
+    while true do
+        task.wait(Config.WORLD.SLIME_SPAWN_SECONDS)
+        if #workspace.SlimeHeistWorld.Conveyor:GetChildren() < Config.WORLD.MAX_BELT_SLIMES then
+            spawnBeltSlime()
+        end
+    end
+end)
+
+task.spawn(function()
+    while true do
+        task.wait(Config.AUTOSAVE_SECONDS)
+        for _, player in ipairs(Players:GetPlayers()) do Data.save(player, false) end
+    end
+end)
+
+game:BindToClose(function()
+    for _, player in ipairs(Players:GetPlayers()) do Data.unload(player) end
+end)
+
+print("[SlimeHeist] Server systems started")
