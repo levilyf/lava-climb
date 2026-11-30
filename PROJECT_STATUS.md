@@ -20,7 +20,16 @@ Status: **core gameplay foundation committed; not launch-ready or runtime-verifi
 - UpdateAsync profile storage, session locks, schema migration, retry/backoff, Studio memory fallback, 60-second autosave, leave/shutdown saves and 100 receipt IDs.
 - One ProcessReceipt handler with idempotent grant/save behavior and game pass ownership checks. IDs remain placeholders at 0.
 
-## Visual world rebuild (2026-11-30)\n- Reworked the generated world with layered island rims, a central hub inlay, themed Meadow trees and flower beds, crystal/rock decorations for later zones, sky clouds, base walkways with rails, base signboards and canopy structures.\n- Zone 1 now reuses the central hub island instead of generating a second island directly on top of it.\n- Replaced the oversized blank-platform presentation with distinct visual landmarks and paths. Geometry is still primitive-Part based; custom meshes, terrain sculpting, imported assets and final art polish are not included.\n- Replaced the HUD layout with a more compact mobile-first arrangement in the client script.\n- Studio rendering, collision, mobile safe-area and performance checks remain pending.\n\n## Latest hotfix (2026-11-30)
+## Visual world rebuild (2026-11-30)
+- Rebuilt `src/server/MapBuilder.luau` around correctly oriented vertical cylinder geometry. The previous map used cylinder dimensions that made the large hub cylinder stand upright like a column instead of forming a flat island.
+- Added a layered floating Meadow island, inset plaza, central fountain, garden ring, low-poly trees, flowers, rocks, cloud clusters and a clearer central event layout.
+- Rebuilt all eight personal plots with raised colored decks, corner posts, canopies, owner signs, slime-pad grids, showcase podiums and paved connecting paths.
+- Rebuilt later zone islands with layered rims, themed crystals/rocks, egg platforms, gates, checkpoints, nests and stepping-stone bridges.
+- Corrected Zone 1 surface heights and bridge elevations so the egg, checkpoint, nest and route pieces sit near the actual island surfaces.
+- Replaced the oversized blank-platform presentation with a cohesive low-poly pastel simulator style using native Roblox Parts only. No external mesh or image assets are required.
+- Roblox Studio rendering, collision, spawn flow, mobile safe-area and performance checks remain pending. Do not treat this source rebuild as runtime-verified.
+
+## Latest hotfix (2026-11-30)
 - Added an emergency solid hub floor and neutral SpawnLocation before decorative generation.
 - Lighting setup is now isolated with pcall.
 - Map generation now runs before the player Data module is required.
