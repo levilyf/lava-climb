@@ -283,6 +283,7 @@ local function buyBeltSlime(player, model, rarity, mutation)
     local slimeData = { Id = slimeId, Rarity = rarity.Name, Mutation = mutation.Name, Income = rarity.Income * mutation.Multiplier }
     profile.Slimes[slimeId] = { Id = slimeId, Rarity = rarity.Name, Mutation = mutation.Name, Income = rarity.Income * mutation.Multiplier }
     profile.Slimedex[rarity.Name .. ":" .. mutation.Name] = true
+    if profile.Tutorial and profile.Tutorial.Step == 2 then profile.Tutorial.Step = 3 end
     placeOwnedSlime(player, slimeData, pad)
     model:Destroy()
     updateStats(player)
@@ -364,6 +365,7 @@ addCollectPile = function(player, slimeData)
         if not profile then return end
         profile.Cash += amount
         profile.Stats.TotalCashEarned += amount
+        if profile.Tutorial and profile.Tutorial.Step == 1 then profile.Tutorial.Step = 2 end
         local today = dayNumber()
         if profile.Stats.DailyCashDay ~= today then profile.Stats.DailyCashDay, profile.Stats.DailyCashEarned = today, 0 end
         profile.Stats.DailyCashEarned += amount
@@ -441,7 +443,15 @@ local function onPlayerAdded(player)
     updateStats(player)
     recalcIncome(player)
     player:SetAttribute("OfflineCash", earned)
-    createBonk(player)
+    if type(profile.Tutorial) ~= "table" then profile.Tutorial = { Complete = false, Step = 0 } end
+    if next(profile.Slimes) == nil and profile.Tutorial.Step == 0 then
+        local freeId = HttpService:GenerateGUID(false)
+        local freeData = { Id = freeId, Rarity = "Common", Mutation = "Normal", Income = 1 }
+        profile.Slimes[freeId] = freeData
+        local freePad = freePad(base, profile)
+        if freePad then placeOwnedSlime(player, freeData, freePad) end
+        profile.Tutorial.Step = 1
+    end
     for _, savedSlime in pairs(profile.Slimes) do
         local pad = freePad(base, profile)
         if pad then placeOwnedSlime(player, savedSlime, pad) end
@@ -470,7 +480,7 @@ stateRemote.OnServerInvoke = function(player)
     if not profile then return nil end
     local slimeCount = 0
     for _ in pairs(profile.Slimes) do slimeCount += 1 end
-    return { Cash = profile.Cash, Gems = profile.Gems, Income = player:GetAttribute("IncomePerSecond") or 0, Rebirths = profile.Rebirths, SlimeCount = slimeCount, Pads = profile.Pads, Tutorial = profile.Tutorial, OfflineCash = player:GetAttribute("OfflineCash") or 0 }
+    return { Cash = profile.Cash, Gems = profile.Gems, Income = player:GetAttribute("IncomePerSecond") or 0, Rebirths = profile.Rebirths, SlimeCount = slimeCount, Pads = profile.Pads, Tutorial = profile.Tutorial, OfflineCash = player:GetAttribute("OfflineCash") or 0, DailyClaimed = profile.Daily.LastClaimDay == dayNumber(), DailyStreak = profile.Daily.Streak }
 end
 
 local function rateLimited(player, key, interval)
@@ -519,15 +529,22 @@ action.OnServerEvent:Connect(function(player, intent, payload)
     elseif intent == "ClaimDaily" then
         local today = dayNumber()
         if profile.Daily.LastClaimDay == today then return end
-        local rewardDay = profile.Daily.Streak + 1
-        if rewardDay > 7 then rewardDay = 1 end
+        local rewardDay
+        if profile.Daily.LastClaimDay == today - 1 then
+            rewardDay = math.min(7, profile.Daily.Streak + 1)
+        elseif profile.Daily.LastClaimDay == today - 2 and not profile.Daily.GraceUsed then
+            rewardDay = math.min(7, profile.Daily.Streak + 1)
+            profile.Daily.GraceUsed = true
+        else
+            rewardDay = 1
+            profile.Daily.GraceUsed = false
+        end
         local reward = Config.DAILY_REWARDS[rewardDay]
         if reward.Type == "Cash" then profile.Cash += reward.Amount
         elseif reward.Type == "Gems" then profile.Gems += reward.Amount
         else profile.Daily[reward.Type .. "Claimed"] = true end
         profile.Daily.Streak = rewardDay
         profile.Daily.LastClaimDay = today
-        profile.Daily.GraceUsed = false
         updateStats(player)
     end
 end)
@@ -590,9 +607,12 @@ task.spawn(function()
             if profile then
                 local income = player:GetAttribute("IncomePerSecond") or 0
                 if income > 0 then
+                    local baseIncome = 0
+                    for _, slime in pairs(profile.Slimes) do baseIncome += math.max(0, slime.Income or 0) end
+                    local incomeMultiplier = baseIncome > 0 and income / baseIncome or 1
                     for _, slime in pairs(runtimeSlimes[player] or {}) do
                         if slime.Pile then
-                            local amount = (slime.Pile:GetAttribute("Amount") or 0) + math.max(0, slime.Income or 0)
+                            local amount = (slime.Pile:GetAttribute("Amount") or 0) + math.max(0, slime.Income or 0) * incomeMultiplier
                             slime.Pile:SetAttribute("Amount", amount)
                             if slime.PileText then slime.PileText.Text = "$" .. formatNumber(amount) end
                         end
