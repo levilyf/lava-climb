@@ -14,7 +14,7 @@ Optional:
 - `--limit 12` reduces results per search.
 - Set `ROBLOX_API_KEY` if Roblox requires authentication for the Creator Store API.
 
-The script searches the official Roblox Toolbox Service API for free models from verified creators. It writes `assets/creator-store-candidates.json`. It does not import models, execute scripts, or alter the live place.
+The script uses the documented `GET /toolbox-service/v2/assets:search` endpoint with query parameters (`searchCategoryType`, `query`, `maxPageSize`, `pageNumber`, `searchView`, `includeOnlyVerifiedCreators`, `minPriceCents`, `maxPriceCents`). Roblox documents this endpoint in its Open Cloud reference. It writes `assets/creator-store-candidates.json`. It does not import models, execute scripts, or alter the live place.\n\nThe script may require `ROBLOX_API_KEY` depending on the API's current access policy. A successful HTTP response is not proof that a model is safe. The script filters for an explicit zero purchase price and verified creator flag; missing price or verification metadata is excluded.
 
 ## Search groups
 - Meadow: low-poly trees, flowers, bushes, grass, rocks and floating islands.
