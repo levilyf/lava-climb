@@ -98,6 +98,15 @@ function Data.load(player)
             return old
         end)
     end)
+    if not ok and RunService:IsStudio() then
+        MOCK_MODE = true
+        local data = migrate(mockProfiles[player.UserId])
+        data.Lock = { Id = sessionId, Expires = os.time() + Config.SESSION_LOCK_SECONDS }
+        mockProfiles[player.UserId] = data
+        profiles[player] = { Data = data, SessionId = sessionId, Mock = true }
+        warn("[Profile] Studio API unavailable; using temporary in-memory data for this session")
+        return data
+    end
     if not ok or not result then
         warn("[Profile] Load failed or profile locked for " .. player.Name .. ": " .. tostring(result))
         return nil
@@ -135,7 +144,7 @@ function Data.save(player, release)
             if type(old) ~= "table" or type(old.Lock) ~= "table" or old.Lock.Id ~= entry.SessionId then
                 return nil
             end
-            snapshot.Lock = release and nil or { Id = entry.SessionId, Expires = os.time() + Config.SESSION_LOCK_SECONDS }
+            if release then snapshot.Lock = nil else snapshot.Lock = { Id = entry.SessionId, Expires = os.time() + Config.SESSION_LOCK_SECONDS } end
             return snapshot
         end)
     end)
