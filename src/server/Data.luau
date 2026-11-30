@@ -40,6 +40,7 @@ local function migrate(raw)
     for key, value in pairs(raw) do
         if key ~= "Lock" and key ~= "SchemaVersion" then data[key] = value end
     end
+    data.Lock = raw.Lock
     data.SchemaVersion = Config.SCHEMA_VERSION
     data.Cash = math.max(0, math.floor(tonumber(data.Cash) or 0))
     data.Gems = math.max(0, math.floor(tonumber(data.Gems) or 0))
