@@ -29,3 +29,11 @@ node tools/build.mjs
 
 ## Secrets
 Keep .env, Roblox cookies, Open Cloud keys and purchase credentials local. Never commit secrets.
+
+## Creator Store asset workflow
+- Read docs/ASSET_PIPELINE.md before selecting or importing external assets.
+- Run `node tools/creator-store-curator.mjs` or trigger the "Curate Roblox Creator Store assets" GitHub Actions workflow to refresh free verified-creator candidates.
+- Treat assets/creator-store-candidates.json as an unreviewed discovery list, not an approved import list.
+- Never bulk-import all candidates. Inspect every model hierarchy and all scripts first; prefer static models with no scripts.
+- Import reviewed models into the Roblox place through the connected Studio workflow. Do not runtime-load Creator Store assets with InsertService.
+- Record accepted/rejected decisions and intended placements in a reviewed manifest before integration.
