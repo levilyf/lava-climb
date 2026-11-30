@@ -78,13 +78,6 @@ end
 
 function Data.load(player)
     local sessionId = game.JobId .. ":" .. HttpService:GenerateGUID(false)
-    if RunService:IsStudio() then
-        local ok, canUse = pcall(function()
-            return game:GetService("DataStoreService"):GetRequestBudgetForRequestType(Enum.DataStoreRequestType.UpdateAsync)
-        end)
-        if not ok or canUse <= 0 then MOCK_MODE = true end
-    end
-
     if MOCK_MODE then
         local data = migrate(mockProfiles[player.UserId])
         data.Lock = { Id = sessionId, Expires = os.time() + Config.SESSION_LOCK_SECONDS }
