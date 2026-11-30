@@ -448,8 +448,6 @@ local function onPlayerAdded(player)
         local freeId = HttpService:GenerateGUID(false)
         local freeData = { Id = freeId, Rarity = "Common", Mutation = "Normal", Income = 1 }
         profile.Slimes[freeId] = freeData
-        local freePad = freePad(base, profile)
-        if freePad then placeOwnedSlime(player, freeData, freePad) end
         profile.Tutorial.Step = 1
     end
     for _, savedSlime in pairs(profile.Slimes) do
