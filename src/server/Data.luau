@@ -54,8 +54,16 @@ local function migrate(raw)
     data.Boosts = type(data.Boosts) == "table" and data.Boosts or {}
     data.Slimedex = type(data.Slimedex) == "table" and data.Slimedex or {}
     data.Receipts = type(data.Receipts) == "table" and data.Receipts or {}
-    data.Daily = type(data.Daily) == "table" and data.Daily or defaultProfile().Daily
-    data.Stats = type(data.Stats) == "table" and data.Stats or defaultProfile().Stats
+    local defaults = defaultProfile()
+    data.Daily = type(data.Daily) == "table" and data.Daily or {}
+    data.Stats = type(data.Stats) == "table" and data.Stats or {}
+    data.Tutorial = type(data.Tutorial) == "table" and data.Tutorial or {}
+    data.StarterPack = type(data.StarterPack) == "table" and data.StarterPack or {}
+    data.Cosmetics = type(data.Cosmetics) == "table" and data.Cosmetics or {}
+    for key, value in pairs(defaults.Daily) do if data.Daily[key] == nil then data.Daily[key] = value end end
+    for key, value in pairs(defaults.Stats) do if data.Stats[key] == nil then data.Stats[key] = value end end
+    for key, value in pairs(defaults.Tutorial) do if data.Tutorial[key] == nil then data.Tutorial[key] = value end end
+    for key, value in pairs(defaults.StarterPack) do if data.StarterPack[key] == nil then data.StarterPack[key] = value end end
     return data
 end
 
