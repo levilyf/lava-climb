@@ -63,8 +63,8 @@ function normalize(raw, category, query) {
     name: asset?.name ?? raw?.name ?? "",
     description: asset?.description ?? raw?.description ?? "",
     creatorName: creator?.name ?? creator?.creatorName ?? "",
-    creatorId: creator?.id ?? creator?.creatorId ?? null,
-    creatorVerified: creator?.hasVerifiedBadge ?? creator?.isVerified ?? null,
+    creatorId: creator?.userId ?? creator?.groupId ?? creator?.id ?? creator?.creatorId ?? null,
+    creatorVerified: creator?.verified ?? creator?.hasVerifiedBadge ?? creator?.isVerified ?? null,
     price: moneyValue(product),
     purchasable: product?.purchasable ?? null,
     assetTypeId: asset?.assetTypeId ?? null,
@@ -97,8 +97,8 @@ async function search(category, query) {
   let data;
   try { data = JSON.parse(body); }
   catch { throw new Error(`Non-JSON Creator Store response for "${query}": ${body.slice(0, 300)}`); }
-  const items = data.creatorStoreAssets ?? [];
-  if (!Array.isArray(items)) throw new Error(`Unexpected response shape for "${query}"`);
+  const items = data.creatorStoreAssets ?? data.assets ?? [];
+  if (!Array.isArray(items)) throw new Error(`Unexpected response shape for "${query}": expected creatorStoreAssets array`);
   return items.map(item => normalize(item, category, query)).filter(Boolean);
 }
 
@@ -123,7 +123,7 @@ for (const item of all) {
   else previous.alsoMatched = [...new Set([...(previous.alsoMatched ?? []), item.matchedQuery])];
 }
 const candidates = [...unique.values()].filter(item =>
-  item.name && item.price === 0 && item.creatorVerified === true
+  item.name && item.price === 0 && item.creatorVerified === true && item.purchasable !== true
 );
 
 const output = {
@@ -141,6 +141,9 @@ const output = {
   successfulSearchCount: searches.length - failures.length,
   failureCount: failures.length,
   candidateCount: candidates.length,
+  diagnostic: candidates.length === 0 && failures.length === 0
+    ? "Search succeeded but no result passed the strict free + verified creator filter. Inspect raw response fields before loosening filters."
+    : null,
   candidates,
   failures
 };
