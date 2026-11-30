@@ -83,10 +83,15 @@ for (const f of files) {
 
   // Calling a local function before its declaration line (Lua locals are nil until then).
   const declaredAt = new Map();
+  const arity = new Map();
   code.split('\n').forEach((line, i) => {
-    let m = line.match(/^\s*local\s+function\s+([A-Za-z_]\w*)/);
-    if (!m) m = line.match(/^\s*local\s+([A-Za-z_]\w*)\s*=\s*function/);
-    if (m && !declaredAt.has(m[1])) declaredAt.set(m[1], i + 1);
+    let m = line.match(/^\s*local\s+function\s+([A-Za-z_]\w*)\s*\(([^)]*)\)/);
+    if (!m) m = line.match(/^\s*local\s+([A-Za-z_]\w*)\s*=\s*function\s*\(([^)]*)\)/);
+    if (m) {
+      if (!declaredAt.has(m[1])) declaredAt.set(m[1], i + 1);
+      const params = m[2].trim();
+      arity.set(m[1], params === '' ? 0 : params.split(',').length);
+    }
   });
   code.split('\n').forEach((line, i) => {
     const re = /(?<![\w.:])([A-Za-z_]\w*)\s*\(/g;
@@ -96,6 +101,32 @@ for (const f of files) {
       const at = declaredAt.get(name);
       if (at !== undefined && at > i + 1) {
         report('error', f, i + 1, `'${name}' is used before its declaration on line ${at}`);
+      }
+      const want = arity.get(name);
+      if (want === undefined) continue;
+      // Count call arguments at depth 1 (top level of this call; tables count as one).
+      let depth = 1;
+      let commas = 0;
+      let has = false;
+      let j = m.index + m[0].length;
+      for (; j < line.length; j++) {
+        const ch = line[j];
+        if (ch === '(' || ch === '[' || ch === '{') {
+          depth++;
+          if (depth === 2) has = true;
+          continue;
+        }
+        if (ch === ')' || ch === ']' || ch === '}') {
+          depth--;
+          if (depth === 0) break;
+          continue;
+        }
+        if (ch === ',' && depth === 1) commas++;
+      }
+      if (!has) continue;
+      const given = commas + 1;
+      if (given !== want) {
+        report('warn', f, i + 1, `'${name}' takes ${want} argument(s) but ${given} passed`);
       }
     }
   });

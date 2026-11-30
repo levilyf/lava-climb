@@ -30,7 +30,7 @@ local function clearEffects(player)
 	applied[player] = nil
 end
 
-local function addTrail(character, item)
+local function addTrail(player, character, item)
 	local root = character:WaitForChild("HumanoidRootPart", 5)
 	if not root then
 		return
@@ -48,8 +48,9 @@ local function addTrail(character, item)
 	trail.Lifetime = 0.5
 	trail.MinLength = 0.1
 	trail.LightEmission = 0.6
-	trail.Color = Color3.fromRGB(item.R, item.G, item.B)
-	trail.LifetimeColor = trail.Color
+	local color = Color3.fromRGB(item.R, item.G, item.B)
+	trail.Color = ColorSequence.new(color)
+	trail.LifetimeColor = ColorSequence.new(color)
 	trail.Parent = root
 
 	addEffect(player, attachment0)
@@ -57,7 +58,7 @@ local function addTrail(character, item)
 	addEffect(player, trail)
 end
 
-local function addSparkles(character, item)
+local function addSparkles(player, character, item)
 	local root = character:WaitForChild("HumanoidRootPart", 5)
 	if not root then
 		return
@@ -68,7 +69,7 @@ local function addSparkles(character, item)
 	addEffect(player, sparkles)
 end
 
-local function addTag(character, item)
+local function addTag(player, character, item)
 	local head = character:WaitForChild("Head", 5)
 	if not head then
 		return
@@ -93,7 +94,7 @@ local function addTag(character, item)
 	addEffect(player, gui)
 end
 
-local function addAura(character, item)
+local function addAura(player, character, item)
 	local root = character:WaitForChild("HumanoidRootPart", 5)
 	if not root then
 		return
@@ -137,6 +138,7 @@ function ShopService.apply(player)
 		local applier = appliers[kind]
 		if item and applier then
 			applier(player, character, item)
+			print("[Shop] Applied " .. item.Name .. " to " .. player.Name)
 		end
 	end
 end
