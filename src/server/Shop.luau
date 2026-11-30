@@ -50,7 +50,8 @@ local function addTrail(player, character, item)
 	trail.LightEmission = 0.6
 	local color = Color3.fromRGB(item.R, item.G, item.B)
 	trail.Color = ColorSequence.new(color)
-	trail.LifetimeColor = ColorSequence.new(color)
+	trail.Transparency = 0.2
+	trail.WidthScale = 1
 	trail.Parent = root
 
 	addEffect(player, attachment0)
