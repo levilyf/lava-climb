@@ -1,0 +1,95 @@
+name: Download low-poly Roblox assets
+
+on:
+  workflow_dispatch:
+    inputs:
+      include_slimes:
+        description: Include candidate slime/pet models
+        required: true
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  actions: write
+
+jobs:
+  download:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download public Roblox model files
+        env:
+          INCLUDE_SLIMES: ${{ inputs.include_slimes }}
+        run: |
+          mkdir -p downloaded-assets/roblox-models
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs/promises';
+
+          const candidates = [
+            { id: '112552460612661', name: 'stylized-forest-props-pack', category: 'environment' },
+            { id: '7436760067', name: 'low-poly-asset-pack', category: 'environment' },
+            { id: '80500557091895', name: 'low-poly-tree-piworph', category: 'environment' },
+            { id: '3287226226', name: 'low-poly-tree-akbarbinta', category: 'environment' },
+            { id: '12109574380', name: 'low-poly-tree-umi', category: 'environment' },
+            { id: '14002813051', name: 'low-poly-house-ssupernova404', category: 'architecture' },
+            { id: '3384376305', name: 'low-poly-house-archasion', category: 'architecture' },
+            { id: '8625889893', name: 'low-poly-tree-pack-to-xicchipyt', category: 'environment' },
+            { id: '84934623189958', name: 'astro-cat-nebula-slime', category: 'pets' },
+            { id: '95361079476633', name: 'dragon-gacha-egg-royal-boss-chest', category: 'props' },
+            { id: '74269205086003', name: 'crystal-blossom-tree-royal-beehive', category: 'environment' },
+            { id: '73168123683088', name: 'stylized-oak-tree-mossy-boulder', category: 'environment' },
+            { id: '120266001660944', name: 'blacksmith-potion-witch-npcs', category: 'characters' },
+            { id: '86779459955506', name: 'simulator-reward-vfx', category: 'effects' }
+          ];
+          const selected = candidates.filter(x =>
+            process.env.INCLUDE_SLIMES === 'true' || x.category !== 'pets'
+          );
+          const report = [];
+          for (const item of selected) {
+            const url = `https://assetdelivery.roblox.com/v1/asset?id=${item.id}`;
+            try {
+              const response = await fetch(url, { headers: { 'User-Agent': 'SlimeSmashAssetResearch/1.0' }, redirect: 'follow' });
+              if (!response.ok) {
+                const detail = (await response.text()).slice(0, 400);
+                report.push({ ...item, status: 'FAILED', httpStatus: response.status, detail });
+                console.log(`FAILED ${item.id}: HTTP ${response.status}`);
+                continue;
+              }
+              const bytes = Buffer.from(await response.arrayBuffer());
+              const type = response.headers.get('content-type') || 'unknown';
+              const prefix = bytes.subarray(0, 32).toString('utf8');
+              if (bytes.length < 32 || /html/i.test(type) || /<!doctype html|<html/i.test(prefix)) {
+                report.push({ ...item, status: 'REJECTED_NON_MODEL', contentType: type, bytes: bytes.length });
+                continue;
+              }
+              const ext = prefix.startsWith('<roblox') ? 'rbxmx' : 'rbxm';
+              const file = `downloaded-assets/roblox-models/${item.name}-${item.id}.${ext}`;
+              await fs.writeFile(file, bytes);
+              report.push({ ...item, status: 'DOWNLOADED_UNREVIEWED', file, contentType: type, bytes: bytes.length, header: prefix.slice(0, 16) });
+              console.log(`DOWNLOADED ${item.id}: ${bytes.length} bytes -> ${file}`);
+            } catch (error) {
+              report.push({ ...item, status: 'ERROR', detail: String(error) });
+              console.log(`ERROR ${item.id}: ${error}`);
+            }
+            await new Promise(resolve => setTimeout(resolve, 350));
+          }
+          await fs.writeFile('downloaded-assets/download-report.json', JSON.stringify({
+            generatedAt: new Date().toISOString(),
+            note: 'Downloaded files are unreviewed. Do not insert into a live place before hierarchy, scripts, dependencies, license and mobile performance checks.',
+            results: report
+          }, null, 2) + '\n');
+          const good = report.filter(x => x.status === 'DOWNLOADED_UNREVIEWED').length;
+          console.log(`Downloaded ${good} / ${report.length} candidate models.`);
+          if (good === 0) process.exitCode = 1;
+          NODE
+
+      - name: Upload downloaded model archive
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: slime-smash-low-poly-models
+          path: downloaded-assets/
+          if-no-files-found: warn
+          retention-days: 14
