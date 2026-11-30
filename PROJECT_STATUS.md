@@ -215,5 +215,5 @@ Per-milestone checklists are in the commit history and in `docs/04-testing-and-d
 Recorded at the commit that wrote this file. Use `git log -1` for the live value.
 
 ```
-a3a4af69916dcc866a17e10626af84436df67e4b
+0ceffd39ea393dd4808d085cd33aea4e97a5e55d
 ```
