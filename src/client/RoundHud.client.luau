@@ -82,6 +82,7 @@ menu.Size = UDim2.new(1, -20, 0, 54)
 menu.Position = UDim2.new(0, 10, 1, -64)
 menu.Parent = gui
 
+local dailyButton, dailyBadge
 local buttons = {
     {"SHOP", Color3.fromRGB(255, 143, 177), "Shop"},
     {"DAILY", Color3.fromRGB(255, 226, 122), "Daily"},
@@ -113,11 +114,25 @@ end
 
 for i, info in ipairs(buttons) do
     local b = button(menu, info[1], UDim2.new(0.24, -4, 1, 0), UDim2.new((i - 1) * 0.25, 0, 0, 0), info[2])
+    if info[3] == "Daily" then
+        dailyButton = b
+        dailyBadge = Instance.new("Frame")
+        dailyBadge.Name = "RedDot"
+        dailyBadge.Size = UDim2.fromOffset(10, 10)
+        dailyBadge.Position = UDim2.new(1, -8, 0, -3)
+        dailyBadge.BackgroundColor3 = Color3.fromRGB(255, 70, 90)
+        dailyBadge.BorderSizePixel = 0
+        dailyBadge.Parent = b
+        corner(dailyBadge, 10)
+    end
     b.Activated:Connect(function()
         if info[3] == "Daily" then
             openPanel("Daily", "DAILY REWARD", "Claim your 7-day streak reward.\nA grace day protects one missed login each week.\n\nDay 1: Cash\nDay 2: Luck Potion\nDay 3: Gems\nDay 4: Cash\nDay 5: Rare Egg\nDay 6: Gems\nDay 7: Epic Egg")
-            local claim = button(panels.Daily, "CLAIM REWARD", UDim2.new(1, -32, 0, 48), UDim2.new(0, 16, 1, -60), Color3.fromRGB(123, 224, 195))
-            claim.Activated:Connect(function() action:FireServer("ClaimDaily") claim.Text = "CLAIMED" claim.Active = false end)
+            if not panels.Daily:FindFirstChild("ClaimReward") then
+                local claim = button(panels.Daily, "CLAIM REWARD", UDim2.new(1, -32, 0, 48), UDim2.new(0, 16, 1, -60), Color3.fromRGB(123, 224, 195))
+                claim.Name = "ClaimReward"
+                claim.Activated:Connect(function() action:FireServer("ClaimDaily") claim.Text = "CLAIMED" claim.Active = false end)
+            end
         elseif info[3] == "Shop" then
             openPanel("Shop", "SLIME SHOP", "Slimes appear on the centre conveyor every 4 seconds.\nTap a slime's prompt to buy it.\n\nCosmetics, game passes and Robux products are being connected after Creator Hub IDs are added.")
         elseif info[3] == "Quests" then
@@ -143,6 +158,7 @@ tutorial.BackgroundTransparency = 0
 tutorial.TextWrapped = true
 corner(tutorial, 12)
 
+local dailyAutoShown = false
 local function refresh()
     local ok, state = pcall(function() return stateRemote:InvokeServer() end)
     if not ok or type(state) ~= "table" then return end
@@ -153,7 +169,21 @@ local function refresh()
     if state.OfflineCash and state.OfflineCash > 0 and not panels.Offline then
         openPanel("Offline", "WELCOME BACK!", "Your slimes earned $" .. tostring(state.OfflineCash) .. " while you were away.")
     end
-    if state.Tutorial and state.Tutorial.Complete then tutorial.Visible = false end
+    if state.Tutorial then
+        if state.Tutorial.Complete then
+            tutorial.Visible = false
+        elseif state.Tutorial.Step == 1 then
+            tutorial.Text = "STEP 1: Walk onto your slime's Cash pile to collect!"
+        elseif state.Tutorial.Step == 2 then
+            tutorial.Text = "STEP 2: Buy your second slime from the conveyor!"
+        elseif state.Tutorial.Step >= 3 then
+            tutorial.Text = "STEP 3: Open DAILY to claim your reward!"
+            if not dailyAutoShown then dailyAutoShown = true dailyButton:Activate() end
+        end
+    end
+    if dailyBadge then dailyBadge.Visible = not state.DailyClaimed end
+    local claimButton = panels.Daily and panels.Daily:FindFirstChild("ClaimReward")
+    if claimButton and state.DailyClaimed then claimButton.Text = "CLAIMED" claimButton.Active = false end
 end
 
 task.spawn(function()
