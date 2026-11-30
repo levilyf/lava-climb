@@ -100,6 +100,7 @@ Config.SESSION_GIFTS = {
     { Minutes = 45, Type = "Cash", Amount = 2500 },
     { Minutes = 60, Type = "Gems", Amount = 30 },
 }
+Config.QUEST_CHEST_GEMS = 50
 Config.QUEST_POOL = {
     { Id = "buy_five", Type = "BuySlimes", Target = 5, RewardGems = 10 },
     { Id = "collect_cash", Type = "CollectCash", Target = 5000, RewardGems = 10 },
