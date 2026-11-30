@@ -1,6 +1,10 @@
 name: Curate Roblox Creator Store assets
 
 on:
+  push:
+    paths:
+      - "tools/creator-store-curator.mjs"
+      - ".github/workflows/creator-store-curate.yml"
   workflow_dispatch:
     inputs:
       limit:
