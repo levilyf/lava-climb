@@ -20,6 +20,12 @@ Status: **core gameplay foundation committed; not launch-ready or runtime-verifi
 - UpdateAsync profile storage, session locks, schema migration, retry/backoff, Studio memory fallback, 60-second autosave, leave/shutdown saves and 100 receipt IDs.
 - One ProcessReceipt handler with idempotent grant/save behavior and game pass ownership checks. IDs remain placeholders at 0.
 
+## Latest hotfix (2026-11-30)
+- Added an emergency solid hub floor and neutral SpawnLocation before decorative generation.
+- Lighting setup is now isolated with pcall.
+- Map generation now runs before the player Data module is required.
+- This is a defensive startup/spawn fix, not a confirmed root-cause diagnosis. Roblox Studio Output is still needed to identify any remaining runtime error.
+
 ## Incomplete or not verified
 - No static check, API check, builder test or Roblox runtime test has been run in this environment. Source received a text-level structural review only.
 - Sumo bot fill, signup countdown UI, camera/spectator flow and full 4–8 player testing are missing.
