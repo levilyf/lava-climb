@@ -1,6 +1,9 @@
 name: Download low-poly Roblox assets
 
 on:
+  push:
+    paths:
+      - ".github/workflows/download-low-poly-assets.yml"
   workflow_dispatch:
     inputs:
       include_slimes:
