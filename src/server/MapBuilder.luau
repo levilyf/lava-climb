@@ -62,6 +62,21 @@ function Builder.Build()
   local nest=part(m,"GuardedNest",Vector3.new(12,2,12),CFrame.new(z.Position+Vector3.new(25,5,0)),C.PALETTE.PINK,Enum.Material.Neon,Enum.PartType.Cylinder);nest:SetAttribute("ZoneId",z.Id)
   zones[z.Id]={Model=m,EggSpawn=egg,Gate=gate,Checkpoint=checkpoint,Nest=nest}
  end
+ -- Wide connecting ledges make the mountain climb continuous and forgiving.
+ for zoneIndex=1,#C.ZONES-1 do
+  local from=C.ZONES[zoneIndex].Position
+  local to=C.ZONES[zoneIndex+1].Position
+  for step=1,8 do
+   local alpha=step/9
+   local x=(step%2==0 and 12 or -12)
+   local pos=from:Lerp(to,alpha)+Vector3.new(x,math.sin(alpha*math.pi)*5,0)
+   part(world,"JellyBridge_"..zoneIndex.."_"..step,Vector3.new(18,2,16),CFrame.new(pos),C.ZONES[zoneIndex+1].Accent,Enum.Material.SmoothPlastic)
+   if step==3 or step==6 then
+    local bounce=part(world,"BouncePad_"..zoneIndex.."_"..step,Vector3.new(8,1,8),CFrame.new(pos+Vector3.new(0,1.5,0)),C.PALETTE.LEMON,Enum.Material.Neon,Enum.PartType.Cylinder)
+    bounce:SetAttribute("BouncePad",true)
+   end
+  end
+ end
  local arena=part(world,"SumoArena",Vector3.new(70,3,70),CFrame.new(0,-18,0),C.PALETTE.PINK,Enum.Material.Neon,Enum.PartType.Cylinder);arena.CFrame*=CFrame.Angles(0,0,math.rad(90))
  return {World=world,HubSpawn=spawn,Bases=bases,Zones=zones,SumoSignup=sumo,SumoPlatform=arena,MegaEggPad=mega}
 end

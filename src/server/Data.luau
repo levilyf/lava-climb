@@ -12,7 +12,7 @@ local function defaults()
  return {
   SchemaVersion=Config.SCHEMA_VERSION,Cash=0,Gems=0,Slimes={},Slimedex={},Cosmetics={},Passes={},Receipts={},
   Zone=1,ZoneUnlocks={[1]=true},PickaxeLevel=0,Pads=Config.SLIMES.START_PADS,Rebirths=0,
-  Daily={Day=-1,Streak=0,GraceUsed=false,Claimed=false,SessionClaims={},SessionGiftDay=-1,Quests={},QuestDay=-1},
+  Daily={Day=-1,Streak=0,GraceUsed=false,Claimed=false,SessionClaims={},SessionGiftDay=-1,SessionPlaySeconds=0,Quests={},QuestDay=-1,QuestChestClaimed=false},
   Stats={TotalCash=0,DailyCash=0,DailyDay=-1,PlaySeconds=0,LastSeen=os.time(),FirstJoin=os.time(),SumoWins=0,EggsSmashed=0},
   Tutorial={Complete=false,Step=0},Boosts={LuckUntil=0,DoubleOffline=false,GuardShield=false},
   StarterPack={Purchased=false,OfferStart=0},Lock=nil,
