@@ -62,7 +62,7 @@ function Tower.build()
             local row = math.floor((padIndex - 1) / 3)
             local col = (padIndex - 1) % 3
             local padX = x + (col - 1) * 13
-            local padZ = z + (row - 1.5) * 11
+            local padZ = z + (row - 2.5) * 8
             local pad = makePart(pads, "Pad" .. padIndex, Vector3.new(10, 1, 8), CFrame.new(padX, 2, padZ), palette.WHITE, Enum.Material.SmoothPlastic)
             pad:SetAttribute("PadIndex", padIndex)
             pad:SetAttribute("Occupied", false)
