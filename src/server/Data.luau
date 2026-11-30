@@ -25,6 +25,8 @@ local function defaultProfile()
         Rebirths = 0,
         Slimedex = {},
         Passes = {},
+        Potions = {},
+        Boosts = {},
         Receipts = {},
         Daily = { LastClaimDay = -1, Streak = 0, GraceUsed = false, SessionClaims = {}, QuestDay = -1, Quests = {} },
         Stats = { TotalCashEarned = 0, DailyCashEarned = 0, DailyCashDay = -1, TotalPlaySeconds = 0, LastSeen = os.time(), FirstJoin = os.time() },
@@ -47,6 +49,9 @@ local function migrate(raw)
     data.Pads = math.clamp(math.floor(tonumber(data.Pads) or Config.PADS.START), Config.PADS.START, Config.PADS.MAX)
     data.Rebirths = math.clamp(math.floor(tonumber(data.Rebirths) or 0), 0, Config.REBIRTH.MAX)
     data.Slimes = type(data.Slimes) == "table" and data.Slimes or {}
+    data.Passes = type(data.Passes) == "table" and data.Passes or {}
+    data.Potions = type(data.Potions) == "table" and data.Potions or {}
+    data.Boosts = type(data.Boosts) == "table" and data.Boosts or {}
     data.Slimedex = type(data.Slimedex) == "table" and data.Slimedex or {}
     data.Receipts = type(data.Receipts) == "table" and data.Receipts or {}
     data.Daily = type(data.Daily) == "table" and data.Daily or defaultProfile().Daily
