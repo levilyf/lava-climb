@@ -21,3 +21,9 @@
 - 2026-11-30: Shop prompts are not exposed until odds disclosures and the purchase UI are implemented.
 - 2026-11-30: Sumo bot fill, full event modifiers, leaderboards, complete shop/cosmetics and winter visuals remain incomplete.
 - 2026-11-30: No static check, API check, build, Roblox runtime test or publish was performed in this environment.
+
+## 2026-11-30 — Empty-world / spawn safety hotfix
+- Create an emergency solid hub floor and a real neutral Roblox SpawnLocation before generating decorative map content.
+- Run lighting setup under pcall so a lighting-property issue cannot prevent the world floor/spawn from existing.
+- Build the map before loading the player Data module, so a DataStore/profile module failure cannot prevent world generation.
+- Runtime verification in Roblox Studio is still required; this patch has not been tested in a live server from this environment.
