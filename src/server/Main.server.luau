@@ -27,6 +27,7 @@ stateRemote.Parent = remotes
 
 local map = MapBuilder.build()
 local bases, playerBase, slimeById = map.Bases, {}, {}
+local runtimeSlimes = {}
 local lastAction, bonkReady, lockReady, stealState = {}, {}, {}, {}
 local rng = Random.new()
 local function now() return os.time() end
@@ -250,6 +251,8 @@ local function attachStealPrompt(model, slimeId)
     end)
 end
 
+local addCollectPile
+
 local function placeOwnedSlime(player, slimeData, pad)
     pad:SetAttribute("Occupied", true)
     pad.Transparency = 0.15
@@ -260,9 +263,12 @@ local function placeOwnedSlime(player, slimeData, pad)
     rarity, mutation = rarity or Config.RARITIES[1], mutation or Config.MUTATIONS[#Config.MUTATIONS]
     local model = makeSlime(pad, rarity, mutation)
     model:PivotTo(pad.CFrame * CFrame.new(0, 3, 0))
-    slimeData.Model, slimeData.Pad = model, pad
-    slimeData.State = "Placed"
+    local runtime = { Id = slimeData.Id, Owner = player, Model = model, Pad = pad, Rarity = slimeData.Rarity, Mutation = slimeData.Mutation, Income = slimeData.Income, State = "Placed" }
+    runtimeSlimes[player] = runtimeSlimes[player] or {}
+    runtimeSlimes[player][slimeData.Id] = runtime
+    slimeById[slimeData.Id] = runtime
     attachStealPrompt(model, slimeData.Id)
+    if addCollectPile then addCollectPile(player, runtime) end
     recalcIncome(player)
 end
 
@@ -276,7 +282,7 @@ local function buyBeltSlime(player, model, rarity, mutation)
     model:SetAttribute("Sold", true)
     local slimeId = HttpService:GenerateGUID(false)
     local slimeData = { Id = slimeId, Rarity = rarity.Name, Mutation = mutation.Name, Income = rarity.Income * mutation.Multiplier }
-    profile.Slimes[slimeId] = slimeData
+    profile.Slimes[slimeId] = { Id = slimeId, Rarity = rarity.Name, Mutation = mutation.Name, Income = rarity.Income * mutation.Multiplier }
     profile.Slimedex[rarity.Name .. ":" .. mutation.Name] = true
     placeOwnedSlime(player, slimeData, pad)
     model:Destroy()
@@ -322,7 +328,7 @@ local function assignBase(player)
     return nil
 end
 
-local function addCollectPile(player, slimeData)
+addCollectPile = function(player, slimeData)
     local pad = slimeData.Pad
     if not pad then return end
     local pile = Instance.new("Part")
@@ -449,6 +455,7 @@ Players.PlayerRemoving:Connect(function(player)
     local base = baseFor(player)
     if base then base.Owner = nil base.Model:SetAttribute("OwnerUserId", nil) end
     playerBase[player] = nil
+    runtimeSlimes[player] = nil
     stealState[player] = nil
 end)
 for _, player in ipairs(Players:GetPlayers()) do task.spawn(onPlayerAdded, player) end
@@ -526,7 +533,7 @@ task.spawn(function()
             if profile then
                 local income = player:GetAttribute("IncomePerSecond") or 0
                 if income > 0 then
-                    for _, slime in pairs(profile.Slimes) do
+                    for _, slime in pairs(runtimeSlimes[player] or {}) do
                         if slime.Pile then
                             local amount = (slime.Pile:GetAttribute("Amount") or 0) + math.max(0, slime.Income or 0)
                             slime.Pile:SetAttribute("Amount", amount)
@@ -546,9 +553,11 @@ end)
 task.spawn(function()
     while true do
         task.wait(Config.WORLD.SLIME_SPAWN_SECONDS)
-        if #workspace.SlimeHeistWorld.Conveyor:GetChildren() < Config.WORLD.MAX_BELT_SLIMES then
-            spawnBeltSlime()
+        local active = 0
+        for _, child in ipairs(map.Belt:GetChildren()) do
+            if child:IsA("Model") and child.Name == "Slime" then active += 1 end
         end
+        if active < Config.WORLD.MAX_BELT_SLIMES then spawnBeltSlime() end
     end
 end)
 
