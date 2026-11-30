@@ -131,6 +131,7 @@ for i, info in ipairs(buttons) do
             if not panels.Daily:FindFirstChild("ClaimReward") then
                 local claim = button(panels.Daily, "CLAIM REWARD", UDim2.new(1, -32, 0, 48), UDim2.new(0, 16, 1, -60), Color3.fromRGB(123, 224, 195))
                 claim.Name = "ClaimReward"
+                TweenService:Create(claim, TweenInfo.new(0.8, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {Size = UDim2.new(1, -24, 0, 54)}):Play()
                 claim.Activated:Connect(function() action:FireServer("ClaimDaily") claim.Text = "CLAIMED" claim.Active = false end)
             end
         elseif info[3] == "Shop" then
@@ -151,6 +152,29 @@ local padsButton = button(gui, "+ PAD", UDim2.fromOffset(104, 42), UDim2.new(1, 
 padsButton.Activated:Connect(function() action:FireServer("UpgradePads") end)
 local invite = button(gui, "INVITE", UDim2.fromOffset(104, 42), UDim2.new(1, -114, 0, 242), Color3.fromRGB(142, 201, 255))
 invite.Activated:Connect(function() action:FireServer("Invite") end)
+local luckButton = button(gui, "LUCK +", UDim2.fromOffset(104, 42), UDim2.new(1, -114, 0, 290), Color3.fromRGB(255, 143, 177))
+luckButton.Activated:Connect(function() action:FireServer("UpgradeLuck") end)
+local boardButton = button(gui, "BOARDS", UDim2.fromOffset(104, 42), UDim2.new(1, -114, 0, 338), Color3.fromRGB(142, 201, 255))
+boardButton.Activated:Connect(function() openPanel("Boards", "LEADERBOARDS", "Daily Cash Earned and All-time Rebirths will appear here. Board rewards and live rankings are not active in this build.") end)
+local settingsButton = button(gui, "SETTINGS", UDim2.fromOffset(104, 42), UDim2.new(1, -114, 0, 386), Color3.fromRGB(167, 139, 250))
+settingsButton.Activated:Connect(function()
+    local panel = openPanel("Settings", "SETTINGS", "Choose the performance and audio settings for this device.")
+    if not panel:FindFirstChild("LowGraphics") then
+        local low = button(panel, "LOW GRAPHICS: OFF", UDim2.new(1, -32, 0, 44), UDim2.fromOffset(16, 112), Color3.fromRGB(123, 224, 195))
+        low.Name = "LowGraphics"
+        local enabled = false
+        low.Activated:Connect(function()
+            enabled = not enabled
+            low.Text = enabled and "LOW GRAPHICS: ON" or "LOW GRAPHICS: OFF"
+            game:GetService("Lighting").GlobalShadows = not enabled
+            game:GetService("Lighting").Brightness = enabled and 1.3 or 2
+        end)
+        local music = button(panel, "MUSIC: ON", UDim2.new(1, -32, 0, 44), UDim2.fromOffset(16, 164), Color3.fromRGB(142, 201, 255))
+        music.Activated:Connect(function() music.Text = music.Text == "MUSIC: ON" and "MUSIC: OFF" or "MUSIC: ON" end)
+        local sfx = button(panel, "SFX: ON", UDim2.new(1, -32, 0, 44), UDim2.fromOffset(16, 216), Color3.fromRGB(255, 143, 177))
+        sfx.Activated:Connect(function() sfx.Text = sfx.Text == "SFX: ON" and "SFX: OFF" or "SFX: ON" end)
+    end
+end)
 
 local tutorial = label(gui, "WELCOME! Buy a slime from the conveyor →", UDim2.new(0.7, 0, 0, 42), UDim2.new(0, 12, 0, 96), Color3.fromRGB(43, 45, 66), 17)
 tutorial.BackgroundColor3 = Color3.fromRGB(255, 226, 122)
@@ -159,12 +183,19 @@ tutorial.TextWrapped = true
 corner(tutorial, 12)
 
 local dailyAutoShown = false
+local function compactNumber(value)
+    local suffix = {"", "K", "M", "B", "T", "Qa"}
+    local index = 1
+    while value >= 1000 and index < #suffix do value /= 1000 index += 1 end
+    if index == 1 then return tostring(math.floor(value)) end
+    return string.format("%.1f%s", value, suffix[index])
+end
 local function refresh()
     local ok, state = pcall(function() return stateRemote:InvokeServer() end)
     if not ok or type(state) ~= "table" then return end
-    cash.Text = "💵 " .. tostring(state.Cash or 0)
-    gems.Text = "◆ " .. tostring(state.Gems or 0)
-    income.Text = "+" .. tostring(state.Income or 0) .. " / sec"
+    cash.Text = "💵 " .. compactNumber(state.Cash or 0)
+    gems.Text = "◆ " .. compactNumber(state.Gems or 0)
+    income.Text = "+" .. compactNumber(state.Income or 0) .. " / sec"
     rebirth.Text = "Rebirth " .. tostring(state.Rebirths or 0) .. " / 1M"
     if state.OfflineCash and state.OfflineCash > 0 and not panels.Offline then
         openPanel("Offline", "WELCOME BACK!", "Your slimes earned $" .. tostring(state.OfflineCash) .. " while you were away.")
