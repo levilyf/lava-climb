@@ -12,8 +12,6 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Data = require(script.Parent.Data)
 local MapBuilder = require(script.Parent.Tower)
 
-Players.MaxPlayers = Config.MAX_PLAYERS
-workspace.StreamingEnabled = Config.WORLD.STREAMING_ENABLED
 
 local remotes = ReplicatedStorage:FindFirstChild("SlimeHeistRemotes") or Instance.new("Folder")
 remotes.Name = "SlimeHeistRemotes"
@@ -179,6 +177,7 @@ end
 local function recalcIncome(player)
     local profile = Data.get(player)
     if not profile then return end
+    profile.Passes = type(profile.Passes) == "table" and profile.Passes or {}
     local total = 0
     for _, slime in pairs(profile.Slimes) do total += slime.Income or 0 end
     local friends = 0
@@ -418,7 +417,8 @@ local function onPlayerAdded(player)
         player:Kick("Your data is busy or unavailable. Please rejoin in a moment.")
         return
     end
-    statsFor(player, profile)
+    profile.Passes = type(profile.Passes) == "table" and profile.Passes or {}
+    profile.Slimes = type(profile.Slimes) == "table" and profile.Slimes or {}
     local base = assignBase(player)
     if not base then player:Kick("This server is full.") return end
     player.CharacterAdded:Connect(function(character)
@@ -442,6 +442,11 @@ local function onPlayerAdded(player)
     recalcIncome(player)
     player:SetAttribute("OfflineCash", earned)
     createBonk(player)
+    for _, savedSlime in pairs(profile.Slimes) do
+        local pad = freePad(base, profile)
+        if pad then placeOwnedSlime(player, savedSlime, pad) end
+    end
+    statsFor(player, profile)
     task.delay(Config.TUTORIAL.DURATION, function()
         if player.Parent and not profile.Tutorial.Complete then
             profile.Tutorial.Complete = true
@@ -463,7 +468,9 @@ for _, player in ipairs(Players:GetPlayers()) do task.spawn(onPlayerAdded, playe
 stateRemote.OnServerInvoke = function(player)
     local profile = Data.get(player)
     if not profile then return nil end
-    return { Cash = profile.Cash, Gems = profile.Gems, Income = player:GetAttribute("IncomePerSecond") or 0, Rebirths = profile.Rebirths, SlimeCount = #profile.Slimes, Pads = profile.Pads, Tutorial = profile.Tutorial, OfflineCash = player:GetAttribute("OfflineCash") or 0 }
+    local slimeCount = 0
+    for _ in pairs(profile.Slimes) do slimeCount += 1 end
+    return { Cash = profile.Cash, Gems = profile.Gems, Income = player:GetAttribute("IncomePerSecond") or 0, Rebirths = profile.Rebirths, SlimeCount = slimeCount, Pads = profile.Pads, Tutorial = profile.Tutorial, OfflineCash = player:GetAttribute("OfflineCash") or 0 }
 end
 
 local function rateLimited(player, key, interval)
@@ -522,6 +529,56 @@ action.OnServerEvent:Connect(function(player, intent, payload)
         profile.Daily.LastClaimDay = today
         profile.Daily.GraceUsed = false
         updateStats(player)
+    end
+end)
+
+task.spawn(function()
+    while true do
+        task.wait(0.2)
+        for thief, state in pairs(stealState) do
+            local thiefBase = baseFor(thief)
+            local root = thief.Character and thief.Character:FindFirstChild("HumanoidRootPart")
+            if thiefBase and root and (root.Position - thiefBase.Spawn.Position).Magnitude <= 34 then
+                local slime = state.Slime
+                local oldOwner = state.Owner
+                local oldProfile = Data.get(oldOwner)
+                local newProfile = Data.get(thief)
+                local newPad = freePad(thiefBase, newProfile)
+                if oldProfile and newProfile and newPad then
+                    if state.Weld then state.Weld:Destroy() end
+                    if oldProfile.Slimes[slime.Id] then oldProfile.Slimes[slime.Id] = nil end
+                    if runtimeSlimes[oldOwner] then runtimeSlimes[oldOwner][slime.Id] = nil end
+                    if slime.Pad then
+                        slime.Pad:SetAttribute("Occupied", false)
+                        slime.Pad.Transparency = 0
+                    end
+                    newProfile.Slimes[slime.Id] = { Id = slime.Id, Rarity = slime.Rarity, Mutation = slime.Mutation, Income = slime.Income }
+                    newPad:SetAttribute("Occupied", true)
+                    newPad.Transparency = 0.15
+                    slime.Owner, slime.Pad, slime.State = thief, newPad, "Placed"
+                    slime.Model.Parent = newPad
+                    slime.Model:PivotTo(newPad.CFrame * CFrame.new(0, 3, 0))
+                    runtimeSlimes[thief] = runtimeSlimes[thief] or {}
+                    runtimeSlimes[thief][slime.Id] = slime
+                    if slime.Pile then slime.Pile:Destroy() end
+                    addCollectPile(thief, slime)
+                    recalcIncome(oldOwner)
+                    recalcIncome(thief)
+                    updateStats(oldOwner)
+                    updateStats(thief)
+                    stealState[thief] = nil
+                else
+                    if state.Weld then state.Weld:Destroy() end
+                    local ownerBase = baseFor(state.Owner)
+                    if ownerBase and slime.Model then
+                        slime.Model.Parent = ownerBase.Pads
+                        slime.Model:PivotTo(slime.Pad.CFrame * CFrame.new(0, 3, 0))
+                    end
+                    slime.State = "Placed"
+                    stealState[thief] = nil
+                end
+            end
+        end
     end
 end)
 
