@@ -1,0 +1,38 @@
+name: Curate Roblox Creator Store assets
+
+on:
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: Maximum candidates per search query (5-30)
+        required: false
+        default: "20"
+  schedule:
+    - cron: "17 6 * * 1"
+
+permissions:
+  contents: write
+
+jobs:
+  curate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Search Creator Store
+        run: node tools/creator-store-curator.mjs --limit "${{ inputs.limit || '20' }}"
+      - name: Commit candidate manifest
+        run: |
+          if git diff --quiet -- assets/creator-store-candidates.json; then
+            echo "No manifest changes."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/creator-store-candidates.json
+          git commit -m "Refresh curated Creator Store asset candidates"
+          git push
