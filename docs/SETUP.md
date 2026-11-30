@@ -39,9 +39,18 @@ Creator Hub → Monetization → Developer Products. Create each product and pas
 
 Keep all IDs at 0 until created. Do not enable prompts for random rewards until the exact odds are displayed in the purchase UI.
 
-## 4. Open Cloud publishing
-1. Creator Hub → Credentials → create an API key.
-2. Grant Place Publishing write permission for this experience only.
-3. Keep the key in the ignored local .env file as ROBLOX_API_KEY. Store Universe ID and Place ID there too.
-4. Never put keys, cookies or passwords in Git.
-5. Do not publish until the owner approves.
+## 4. Phone-only Open Cloud publishing
+
+The repository includes a manual GitHub Actions workflow at `.github/workflows/publish-roblox.yml`. It builds `build/game.rbxlx`, runs project checks, and publishes the place through Roblox Open Cloud. No local Roblox Studio installation is required for this workflow.
+
+1. Open Creator Hub → Credentials and create a user-owned API key.
+2. Under Access Permissions, add the target experience under **Universe**, then grant **Publish** (`universe:publish`) only. Do not grant unrelated permissions.
+3. In GitHub, open this repository → Settings → Secrets and variables → Actions → New repository secret.
+4. Add these two secrets:
+   - `ROBLOX_OPEN_CLOUD_API_KEY`: the API key you just created.
+   - `ROBLOX_PLACE_ID`: `136868077289909` (the existing start place ID).
+5. Open Actions → **Build and publish Slime Smash** → Run workflow. Enter exactly `PUBLISH` to confirm the live-place update.
+
+The workflow is manual-only. It does not publish on every push. It waits for Roblox's asynchronous operation and reports success only when Roblox confirms `isPublished: true`.
+
+Never put the API key in source files, chat messages, or commits. If a key is exposed, revoke it in Creator Hub immediately. Keep the experience private while testing.
