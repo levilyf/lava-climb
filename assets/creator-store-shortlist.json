@@ -1,0 +1,114 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-11-30",
+  "purpose": "Manually researched Creator Store models for Slime Smash. These are not approved imports. Check asset page, ownership/usage terms, full hierarchy, scripts, dependencies and mobile cost in Studio before use.",
+  "assets": [
+    {
+      "id": "80500557091895",
+      "name": "Low Poly Tree",
+      "creator": "PiWorph Productions",
+      "category": "environment/tree",
+      "storeUrl": "https://create.roblox.com/store/asset/80500557091895/Low-Poly-Tree",
+      "availabilityObserved": "Get Model",
+      "triangleCount": 456,
+      "vertexCount": 918,
+      "meshPartCount": 5,
+      "scriptStatus": "Not disclosed in indexed page; inspect in Studio",
+      "reviewStatus": "RESEARCH_ONLY",
+      "recommendedUse": "Hub perimeter tree variation"
+    },
+    {
+      "id": "3287226226",
+      "name": "Low-Poly Tree",
+      "creator": "@akbarbinta",
+      "category": "environment/tree",
+      "storeUrl": "https://create.roblox.com/store/asset/3287226226/Low-Poly-Tree",
+      "availabilityObserved": "Get Model",
+      "triangleCount": 306,
+      "vertexCount": 917,
+      "meshPartCount": 2,
+      "scriptStatus": "Not disclosed in indexed page; inspect in Studio",
+      "reviewStatus": "RESEARCH_ONLY",
+      "recommendedUse": "Low-cost repeated foliage if visual style matches"
+    },
+    {
+      "id": "12109574380",
+      "name": "Low Poly Tree",
+      "creator": "@Umi111111111",
+      "category": "environment/tree",
+      "storeUrl": "https://create.roblox.com/store/asset/12109574380/Low-Poly-Tree",
+      "availabilityObserved": "Get Model",
+      "triangleCount": 668,
+      "vertexCount": 1348,
+      "meshPartCount": 3,
+      "scriptStatus": "Not disclosed in indexed page; inspect in Studio",
+      "reviewStatus": "RESEARCH_ONLY",
+      "recommendedUse": "Secondary tree silhouette"
+    },
+    {
+      "id": "14002813051",
+      "name": "Low Poly House",
+      "creator": "@ssupernova404",
+      "category": "architecture/house",
+      "storeUrl": "https://create.roblox.com/store/asset/14002813051/Low-Poly-House",
+      "availabilityObserved": "Get Model",
+      "triangleCount": 3065,
+      "vertexCount": 5318,
+      "meshPartCount": 18,
+      "scriptStatus": "Not disclosed in indexed page; inspect in Studio",
+      "reviewStatus": "RESEARCH_ONLY",
+      "recommendedUse": "Player plot building candidate"
+    },
+    {
+      "id": "3384376305",
+      "name": "Low Poly House",
+      "creator": "@Archasion",
+      "category": "architecture/house",
+      "storeUrl": "https://create.roblox.com/store/asset/3384376305/Low-Poly-House",
+      "availabilityObserved": "Get Model",
+      "triangleCount": 9259,
+      "vertexCount": 18725,
+      "meshPartCount": 17,
+      "scriptStatus": "Not disclosed in indexed page; inspect in Studio",
+      "reviewStatus": "RESEARCH_ONLY",
+      "recommendedUse": "Alternate player plot building candidate"
+    },
+    {
+      "id": "8625889893",
+      "name": "Free Low-Poly Tree Pack",
+      "creator": "@to_xiCchipYT",
+      "category": "environment/tree-pack",
+      "storeUrl": "https://create.roblox.com/store/asset/8625889893/Free-Low-Poly-Tree-Pack",
+      "availabilityObserved": "Get Model",
+      "triangleCount": 53074,
+      "vertexCount": 66048,
+      "meshPartCount": 66,
+      "scriptStatus": "Not disclosed in indexed page; inspect in Studio",
+      "reviewStatus": "RESEARCH_ONLY",
+      "recommendedUse": "Inspect individual tree variants; avoid importing full pack if over budget"
+    }
+  ],
+  "excluded": [
+    {
+      "id": "94222705060357",
+      "name": "Gupper Slime Blob Pet Cute Friend Roblox",
+      "reason": "Creator Store page explicitly says model contains one script; do not import before script review."
+    },
+    {
+      "id": "114572477715004",
+      "name": "Low Poly Nature Asset Pack Forest Tree Bush",
+      "reason": "Creator Store page explicitly says model contains two scripts; do not import before script review."
+    },
+    {
+      "id": "4856289712",
+      "name": "Low Poly House pack",
+      "reason": "Creator Store page reports 4,985 scripts; reject."
+    }
+  ],
+  "limitations": [
+    "Creator verification was not independently confirmed for these entries.",
+    "A 'Get Model' button is evidence of no displayed purchase price at lookup time, not proof of license terms.",
+    "Script status is unknown unless the Creator Store page explicitly reports scripts.",
+    "No models have been imported into the Roblox place."
+  ]
+}
