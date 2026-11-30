@@ -25,7 +25,7 @@ local sumoNext=os.time()+Config.SUMO.INTERVAL_SECONDS
 local eventName,eventEnds="",0
 local megaEgg,megaHP,megaContrib=nil,0,{}
 local products,passCache={},{}
-local function day() return math.floor(os.time()/86400) end
+local function day() return math.floor(os.time()/Config.TUNING.UTC_DAY_SECONDS) end
 local function number(n)
  local s={"","K","M","B","T","Qa"};local i=1
  while n>=1000 and i<#s do n/=1000;i+=1 end
@@ -44,14 +44,14 @@ local function mutation(name) for _,m in ipairs(Config.MUTATIONS) do if m.Name==
 local function randomMutation(p,zoneId)
  local d=profile(p)
  local luck=d and d.Boosts.LuckUntil>os.time()
- local bonus=luck and 1.5 or 1
+ local bonus=luck and Config.TUNING.MUTATION_LUCK_MULTIPLIER or 1
  local weekday=os.date("!*t").wday
  local zoneOfDay=((weekday+5)%7)%#Config.ZONES+1
  if (zoneId or (d and d.Zone))==zoneOfDay then bonus*=Config.ZONE_OF_DAY.MULTIPLIER end
  local roll=rng:NextNumber(0,100)
- if roll<=0.3*bonus then return mutation("Rainbow") end
- if roll<=0.3*bonus+1.5*bonus then return mutation("Diamond") end
- if roll<=0.3*bonus+1.5*bonus+6*bonus then return mutation("Golden") end
+ if roll<=Config.MUTATIONS[4].Chance*bonus then return mutation("Rainbow") end
+ if roll<=(Config.MUTATIONS[4].Chance+Config.MUTATIONS[3].Chance)*bonus then return mutation("Diamond") end
+ if roll<=(Config.MUTATIONS[4].Chance+Config.MUTATIONS[3].Chance+Config.MUTATIONS[2].Chance)*bonus then return mutation("Golden") end
  return mutation("Normal")
 end
 local function randomRarity(p,zoneId,minIndex)
@@ -62,8 +62,8 @@ local function randomRarity(p,zoneId,minIndex)
   local v=w
   local idx=1;for i,r in ipairs(Config.RARITIES) do if r.Name==name then idx=i end end
   if minIndex and idx<minIndex then v=0 end
-  if idx>=3 and lucky then v*=1.08 end
-  if idx>=3 and boost then v*=1.15 end
+  if idx>=3 and lucky then v*=Config.TUNING.PASS_LUCK_ODDS_MULTIPLIER end
+  if idx>=3 and boost then v*=Config.TUNING.POTION_RARITY_ODDS_MULTIPLIER end
   weights[name]=v;total+=v
  end
  local roll=rng:NextNumber(0,total)
@@ -140,12 +140,12 @@ local function placeStoredSlime(p,info,pad)
  if not d or not b or not pad then return false end
  local r,m=rarity(info.Rarity),mutation(info.Mutation)
  pad:SetAttribute("Occupied",true);info.Placed=true
- local model=makeSlime(b.Model,"Slime_"..info.Id,r,m,.8,true);model:PivotTo(pad.CFrame*CFrame.new(0,3,0))
+ local model=makeSlime(b.Model,"Slime_"..info.Id,r,m,Config.TUNING.SLIME_VISUAL_SCALE,true);model:PivotTo(pad.CFrame*CFrame.new(0,3,0))
  local pile=Instance.new("Part");pile.Name="CashPile_"..info.Id;pile.Size=Vector3.new(3,.35,3);pile.Anchored=true;pile.CanCollide=false;pile.Material=Enum.Material.Neon;pile.Color=Config.PALETTE.LEMON;pile.CFrame=pad.CFrame*CFrame.new(0,.7,0);pile:SetAttribute("Amount",0);pile.Parent=b.Piles
  local prompt=Instance.new("ProximityPrompt");prompt.ActionText="Collect";prompt.ObjectText="Cash pile";prompt.MaxActivationDistance=10;prompt.Parent=pile
  prompt.Triggered:Connect(function(who)
   if who~=p then return end
-  local rr=root(p);if not rr or (rr.Position-pile.Position).Magnitude>12 then return end
+  local rr=root(p);if not rr or (rr.Position-pile.Position).Magnitude>Config.WORLD.COLLECT_DISTANCE then return end
   local amount=math.floor(pile:GetAttribute("Amount") or 0);if amount<=0 then return end
   d.Cash+=amount;d.Stats.TotalCash+=amount
   if d.Stats.DailyDay~=day() then d.Stats.DailyDay=day();d.Stats.DailyCash=0 end
@@ -251,7 +251,7 @@ local function smash(p,eggId)
     end
     if guard and guard.Parent then
      local rideSpeed=p:GetAttribute("RideSpeed") or Config.SLIMES.RIDE_BASE_SPEED
-     local step=delta.Unit*Config.GUARDS.SPEED_MULTIPLIER*rideSpeed*.2
+     local step=delta.Unit*Config.GUARDS.SPEED_MULTIPLIER*rideSpeed*Config.WORLD.GUARD_STEP_INTERVAL
      guard.CFrame=CFrame.lookAt(guard.Position+Vector3.new(step.X,0,step.Z),rr.Position)
      if (guard.Position-rr.Position).Magnitude<Config.GUARDS.TOUCH_RANGE then
       if profile(p).Boosts.GuardShield then profile(p).Boosts.GuardShield=false;if wild then wild.IsWild=false;wild.Model.Parent=b.Model;wild.Model:PivotTo(wild.Pad.CFrame*CFrame.new(0,3,0)) end;FX:FireClient(p,"Shield","Guard Shield used")
@@ -264,7 +264,7 @@ local function smash(p,eggId)
       active=false;break
      end
     end
-    task.wait(.2)
+    task.wait(Config.WORLD.GUARD_STEP_INTERVAL)
    end
    if active then
     local runtime=runtimeSlimes[p] and runtimeSlimes[p][slime.Id]
@@ -347,7 +347,7 @@ local function ride(p,id)
  local speed=math.min(Config.SLIMES.RIDE_MAX_SPEED,Config.SLIMES.RIDE_BASE_SPEED+(index-1)*2.8)
  local h=humanoid(p);local rp=root(p);if not h or not rp then return end
  if rideModels[p] then rideModels[p]:Destroy() end
- local m=makeSlime(p.Character,"RideSlime",rarity(s.Rarity),mutation(s.Mutation),.75,false)
+ local m=makeSlime(p.Character,"RideSlime",rarity(s.Rarity),mutation(s.Mutation),Config.TUNING.RIDE_VISUAL_SCALE,false)
  for _,part in ipairs(m:GetDescendants()) do if part:IsA("BasePart") then part.Massless=true;part.CanCollide=false;local w=Instance.new("WeldConstraint");w.Part0=rp;w.Part1=part;w.Parent=part end end
  m:PivotTo(rp.CFrame*CFrame.new(0,-3,0));rideModels[p]=m
  h.WalkSpeed=speed;h.JumpPower=math.min(Config.SLIMES.RIDE_JUMP_MAX,Config.SLIMES.RIDE_JUMP_BASE+(index-1)*5)
@@ -405,7 +405,7 @@ local function action(p,intent,value)
  elseif intent=="ClaimQuestChest" then claimQuestChest(p)
  elseif intent=="Invite" then local ok,can=pcall(function() return SocialService:CanSendGameInviteAsync(p) end);if ok and can then SocialService:PromptGameInvite(p) end
  elseif intent=="MegaSmash" then
-  if megaEgg and megaEgg.Parent and root(p) and (root(p).Position-megaEgg.Position).Magnitude<24 then
+  if megaEgg and megaEgg.Parent and root(p) and (root(p).Position-megaEgg.Position).Magnitude<Config.WORLD.MEGA_EGG_HIT_RANGE then
    megaHP=math.max(0,megaHP-(Config.PICKAXE.START_POWER+profile(p).PickaxeLevel));megaContrib[p]=(megaContrib[p] or 0)+1
    FX:FireAllClients("MegaHP",megaHP)
    if megaHP==0 then
@@ -464,12 +464,12 @@ local function startSumo()
  for i,p in ipairs(entrants) do
   local rp=root(p);local h=humanoid(p)
   if rp then local a=(i-1)*math.pi*2/#entrants;rp.CFrame=CFrame.new(math.cos(a)*20,5,math.sin(a)*20) end
-  if h then h.WalkSpeed=16;h.JumpPower=50 end
+  if h then h.WalkSpeed=Config.SUMO.BASE_WALK_SPEED;h.JumpPower=Config.SUMO.BASE_JUMP_POWER end
  end
  local alive=table.clone(entrants);local finish=os.clock()+Config.SUMO.ROUND_SECONDS
  task.spawn(function()
   while os.clock()<finish and #alive>1 do
-   local radius=math.max(Config.SUMO.PLATFORM_END_RADIUS,Config.SUMO.PLATFORM_START_RADIUS-(os.clock()%Config.SUMO.ROUND_SECONDS)*.18)
+   local radius=math.max(Config.SUMO.PLATFORM_END_RADIUS,Config.SUMO.PLATFORM_START_RADIUS-math.floor((Config.SUMO.ROUND_SECONDS-(finish-os.clock()))/Config.SUMO.SHRINK_INTERVAL)*Config.SUMO.SHRINK_STEP)
    Map.SumoPlatform.Size=Vector3.new(radius*2,3,radius*2)
    for i=1,#alive do for j=i+1,#alive do
     local a,b=root(alive[i]),root(alive[j])
@@ -477,8 +477,8 @@ local function startSumo()
      local dir=(a.Position-b.Position).Unit;a:ApplyImpulse(dir*Config.SUMO.BUMP_IMPULSE*a.AssemblyMass);b:ApplyImpulse(-dir*Config.SUMO.BUMP_IMPULSE*b.AssemblyMass)
     end
    end end
-   for i=#alive,1,-1 do local rp=root(alive[i]);if not rp or rp.Position.Y<-30 then table.remove(alive,i) end end
-   task.wait(1)
+   for i=#alive,1,-1 do local rp=root(alive[i]);if not rp or rp.Position.Y<Config.WORLD.SUMO_FALL_Y then table.remove(alive,i) end end
+   task.wait(Config.SUMO.BUMP_CHECK_INTERVAL)
   end
   local winner=alive[1]
   for _,p in ipairs(entrants) do
@@ -488,16 +488,16 @@ local function startSumo()
     else d.Gems+=Config.SUMO.PARTICIPATION_GEMS;d.Cash+=Config.SUMO.PARTICIPATION_CASH end
     updateStats(p)
     local b=base(p);local rp=root(p);if b and rp then rp.CFrame=b.Spawn.CFrame*CFrame.new(0,4,0) end
-    local h=humanoid(p);if h then h.WalkSpeed=16;h.JumpPower=50 end
+    local h=humanoid(p);if h then h.WalkSpeed=Config.SUMO.BASE_WALK_SPEED;h.JumpPower=Config.SUMO.BASE_JUMP_POWER end
    end
   end
-  sumoActive=false;sumoNext=os.time()+Config.SUMO.INTERVAL_SECONDS;Map.SumoPlatform.Size=Vector3.new(70,3,70)
+  sumoActive=false;sumoNext=os.time()+Config.SUMO.INTERVAL_SECONDS;Map.SumoPlatform.Size=Vector3.new(Config.SUMO.ARENA_SIZE,3,Config.SUMO.ARENA_SIZE)
  end)
 end
 local function spawnMegaEgg()
  if megaEgg then return end
- local egg=Instance.new("Part");egg.Name="MegaEgg";egg.Shape=Enum.PartType.Ball;egg.Size=Vector3.new(18,22,18);egg.Anchored=true;egg.Material=Enum.Material.Neon;egg.Color=Config.PALETTE.LEMON;egg.CFrame=Map.MegaEggPad.CFrame*CFrame.new(0,13,0);egg.Parent=Map.World
- local prompt=Instance.new("ProximityPrompt");prompt.ActionText="SMASH";prompt.ObjectText="Mega Egg";prompt.MaxActivationDistance=24;prompt.Parent=egg;prompt.Triggered:Connect(function(p) FX:FireClient(p,"MegaReady") end)
+ local egg=Instance.new("Part");egg.Name="MegaEgg";egg.Shape=Enum.PartType.Ball;egg.Size=Vector3.new(Config.WORLD.MEGA_EGG_SIZE,Config.WORLD.MEGA_EGG_SIZE+4,Config.WORLD.MEGA_EGG_SIZE);egg.Anchored=true;egg.Material=Enum.Material.Neon;egg.Color=Config.PALETTE.LEMON;egg.CFrame=Map.MegaEggPad.CFrame*CFrame.new(0,Config.WORLD.MEGA_EGG_HEIGHT,0);egg.Parent=Map.World
+ local prompt=Instance.new("ProximityPrompt");prompt.ActionText="SMASH";prompt.ObjectText="Mega Egg";prompt.MaxActivationDistance=Config.WORLD.MEGA_EGG_HIT_RANGE;prompt.Parent=egg;prompt.Triggered:Connect(function(p) FX:FireClient(p,"MegaReady") end)
  megaEgg=egg;megaHP=Config.MEGA_EGG.BASE_HP+Config.MEGA_EGG.HP_PER_PLAYER*#Players:GetPlayers();megaContrib={}
  FX:FireAllClients("MegaEgg",megaHP)
 end
@@ -526,8 +526,8 @@ Players.PlayerAdded:Connect(function(p)
  p:SetAttribute("CheckpointPosition",b.Spawn.Position+Vector3.new(0,4,0))
  runtimeSlimes[p]={};updatePasses(p,d);for _,pad in ipairs(b.Pads:GetChildren()) do pad.Transparency=(pad:GetAttribute("PadIndex") or 99)<=d.Pads and .18 or .78 end;updateStats(p)
  p.CharacterAdded:Connect(function(char)
-  task.wait(.25);givePickaxe(char);local rp=char:FindFirstChild("HumanoidRootPart");if rp then local cp=p:GetAttribute("CheckpointPosition");rp.CFrame=cp and CFrame.new(cp) or b.Spawn.CFrame*CFrame.new(0,4,0) end
-  local h=char:FindFirstChildOfClass("Humanoid");if h then h.WalkSpeed=p:GetAttribute("RideSpeed") or 16 end
+  task.wait(Config.TUNING.PLAYER_SPAWN_DELAY);givePickaxe(char);local rp=char:FindFirstChild("HumanoidRootPart");if rp then local cp=p:GetAttribute("CheckpointPosition");rp.CFrame=cp and CFrame.new(cp) or b.Spawn.CFrame*CFrame.new(0,4,0) end
+  local h=char:FindFirstChildOfClass("Humanoid");if h then h.WalkSpeed=p:GetAttribute("RideSpeed") or Config.WORLD.DEFAULT_WALK_SPEED;h.JumpPower=Config.WORLD.DEFAULT_JUMP_POWER end
  end)
  for _,stored in pairs(d.Slimes) do
   local pad=freePad(p,d)
@@ -571,7 +571,7 @@ MarketplaceService.ProcessReceipt=function(receipt)
  local item=products[receipt.ProductId];if not item then return Enum.ProductPurchaseDecision.NotProcessedYet end
  local name,cfg=item.Name,item.Config
  if name:match("^Gems") then d.Gems+=cfg.Gems
- elseif name=="Cash30m" or name=="Cash2h" then local r=0;for _,s in pairs(d.Slimes) do r+=s.Income or 0 end;d.Cash+=math.max(1000,r*cfg.Seconds)
+ elseif name=="Cash30m" or name=="Cash2h" then local r=0;for _,s in pairs(d.Slimes) do r+=s.Income or 0 end;d.Cash+=math.max(Config.MONETIZATION.CASH_PACK_MIN,r*cfg.Seconds)
  elseif name=="EggLuckPotion" then d.Boosts.LuckUntil=os.time()+cfg.Seconds
  elseif name=="DoubleOffline" then d.Boosts.DoubleOffline=true
  elseif name=="GuardShield" then d.Boosts.GuardShield=true
@@ -593,7 +593,7 @@ task.spawn(function()
   for p,d in pairs(Data.Profiles()) do
    if p.Parent then
     local rp=root(p);local checkpoint=p:GetAttribute("CheckpointPosition")
-    if rp and checkpoint and rp.Position.Y < -40 then rp.CFrame=CFrame.new(checkpoint);rp.AssemblyLinearVelocity=Vector3.zero end
+    if rp and checkpoint and rp.Position.Y < Config.WORLD.FALL_RESET_Y then rp.CFrame=CFrame.new(checkpoint);rp.AssemblyLinearVelocity=Vector3.zero end
     local mult=multiplier(p,d)
     for _,s in pairs(runtimeSlimes[p] or {}) do
      local amount=(s.Pile:GetAttribute("Amount") or 0)+(s.Data.Income or 0)*mult

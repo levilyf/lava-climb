@@ -13,6 +13,7 @@
 - 2026-11-30: Ride speed is capped at 30 and is a convenience stat; Sumo uses standardized movement stats.
 - 2026-11-30: Zone of the Day rotates through five zones from Monday to Friday, then repeats the first two zones on the weekend.
 - 2026-11-30: Guarded Nest bonus Cash was set to 500, 2,500, 10,000, 50,000 and 250,000 by zone because the request did not specify amounts.
+- 2026-11-30: A full base stores additional slimes without income until another pad is unlocked.
 - 2026-11-30: Mega Egg requires at least 10 hits for rewards; the top contributor receives Epic and other qualifying contributors receive Rare.
 - 2026-11-30: Daily quests select three unique entries from the configured quest pool.
 - 2026-11-30: Game pass and developer product IDs remain 0 until created in Creator Hub.

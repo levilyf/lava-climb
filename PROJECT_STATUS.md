@@ -5,18 +5,18 @@ Branch: main
 Game: Slime Smash  
 Status: **core gameplay foundation committed; not launch-ready or runtime-verified**
 
-## Implemented in source
+## Implemented
 - Replaced Slime Heist with Slime Smash. No player-vs-player stealing remains in active source.
-- Central Config for five zones, egg HP/rarity odds, rarity income, mutations, pickaxe and pad costs, rebirth, guards, Sumo, Mega Egg, retention, events, monetization prices and empty sound IDs.
+- Central Config for zone egg HP/odds, rarity income, mutation odds, pickaxe/pad economy, rebirth, guard/Sumo/Mega Egg settings, retention, event dates, prices and empty sound IDs.
 - Procedural pastel hub, eight bases, five candy-mountain islands, connecting ledges, bounce pads, checkpoints, zone gates and Sumo arena.
 - Server-owned personal eggs, local hiding of other players' eggs/guards, 5-HP tutorial egg, validated smash intents, server HP/damage/rarity/mutation rolls and hatch reveals.
-- Generated giant candy pickaxe, slime bodies/faces, mutation colors, Rainbow hue cycle, rarity lights, idle bob, base pads, Cash piles and proximity collection.
-- Pickaxe upgrades, 6-to-18 pad upgrades, stored slimes that wait for a free pad, zone Cash unlock plus physical gate touch, capped slime ride movement and zone-of-the-day mutation bonus.
-- Rebirth, friend income bonus, offline earnings, daily streak reward, session gifts, three daily quests with claim/chest, Slimedex threshold rewards and first-session tutorial.
-- Guarded Nest NPC chase foundation, wild slime follow, 40-second escape window, zone-scaled bonus Cash and Guard Shield flag.
-- Basic timed Slime Sumo with server-side bump impulses and equal movement stats. It requires four human players; no Robux item changes Sumo stats.
-- Shared Mega Egg with contribution thresholds and reward tiers, plus rotating event banner.
-- Mobile HUD for smash, upgrades, ride, zones, odds, daily, quests, Slimedex, Sumo/Mega Egg feedback and a basic low-graphics toggle.
+- Generated candy pickaxe, slime bodies/faces, mutation colors, Rainbow hue cycle, rarity lights, idle bob, base pads, Cash piles and proximity collection.
+- Pickaxe upgrades, 6-to-18 pad upgrades, unplaced slime inventory when pads are full, Cash zone unlock plus physical gate touch, capped ride movement and UTC zone-of-the-day mutation bonus.
+- Rebirth, friend income bonus, offline earnings, daily streak claim, session gifts, three daily quests with claim/chest, Slimedex threshold rewards and first-session tutorial.
+- Guarded Nest NPC chase, wild slime follow, 40-second return window, zone-scaled bonus Cash and Guard Shield flag.
+- Basic timed Slime Sumo with server-side bump impulses and equal movement stats. It requires four human entrants; no Robux item changes Sumo stats.
+- Shared Mega Egg with contribution thresholds/reward tiers and a rotating server event banner.
+- Mobile HUD for smash, upgrades, ride, zones, egg odds, daily, quests, Slimedex, Sumo/Mega Egg feedback and a basic low-graphics toggle.
 - UpdateAsync profile storage, session locks, schema migration, retry/backoff, Studio memory fallback, 60-second autosave, leave/shutdown saves and 100 receipt IDs.
 - One ProcessReceipt handler with idempotent grant/save behavior and game pass ownership checks. IDs remain placeholders at 0.
 
@@ -29,10 +29,10 @@ Status: **core gameplay foundation committed; not launch-ready or runtime-verifi
 - Ride is a welded slime visual plus capped WalkSpeed/JumpPower, not a polished steering controller.
 - Daily Egg, full session-gift screen, red-dot badges, Slimedex target/reward screen and showcase podium visuals are incomplete. Quest progress, claim and chest actions are implemented.
 - Shop tabs, cosmetics catalog, daily deals, weekly bundle, random-purchase odds disclosure, Starter Pack 48-hour offer/countdown and purchase prompt cooldown UX are incomplete. No purchase prompts are exposed.
-- Pass IDs and product IDs are 0. Auto Smash, VIP visuals/chat tag, Extra Pads and Lucky Eggs need Creator Hub IDs and end-to-end testing.
+- Pass IDs and product IDs are 0. Auto Smash is implemented as a convenience pass; VIP visuals/chat tag and final Extra Pads/Lucky Eggs benefit validation remain.
 - Low Graphics currently changes shadows only. Music/SFX toggles are not connected because all sound IDs are empty. Camera punch, haptics, swing animation, crack overlays and polished rarity reveal effects remain incomplete.
 - Checkpoint recovery is a simple fall-height reset and needs phone testing. Zone gates require physical touch after Cash unlock.
-- The current HUD is a functional starter interface, not the final screen set.
+- The current HUD is a functional starter interface, not the final screen set. Some decorative geometry dimensions, animation constants and UI layout values remain literal in source and should be centralized before frequent live tuning.
 
 ## Manual setup
 1. Set the experience server limit to eight players in Creator Hub.

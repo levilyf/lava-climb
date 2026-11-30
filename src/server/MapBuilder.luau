@@ -77,7 +77,7 @@ function Builder.Build()
    end
   end
  end
- local arena=part(world,"SumoArena",Vector3.new(70,3,70),CFrame.new(0,-18,0),C.PALETTE.PINK,Enum.Material.Neon,Enum.PartType.Cylinder);arena.CFrame*=CFrame.Angles(0,0,math.rad(90))
+ local arena=part(world,"SumoArena",Vector3.new(C.SUMO.ARENA_SIZE,3,C.SUMO.ARENA_SIZE),CFrame.new(0,-18,0),C.PALETTE.PINK,Enum.Material.Neon,Enum.PartType.Cylinder);arena.CFrame*=CFrame.Angles(0,0,math.rad(90))
  return {World=world,HubSpawn=spawn,Bases=bases,Zones=zones,SumoSignup=sumo,SumoPlatform=arena,MegaEggPad=mega}
 end
 return Builder
