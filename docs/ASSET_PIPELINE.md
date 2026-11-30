@@ -3,6 +3,10 @@
 ## Goal
 Use real Creator Store assets to replace the prototype's primitive-only visual style. The target is a cohesive, stylized pastel fantasy simulator, not a random asset dump.
 
+## Current acquisition catalog
+
+See [`assets/low-poly-asset-catalog.json`](../assets/low-poly-asset-catalog.json) for the current categorized shortlist, direct asset links, reported triangle/part counts, license notes and rejection reasons. The catalog intentionally distinguishes creator claims from verified facts. No entry is approved for shipping until its actual files and scripts are inspected.
+
 ## Automated discovery
 Run from the repository root with Node 20+:
 
