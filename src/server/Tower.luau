@@ -167,6 +167,7 @@ function Tower.buildLobby()
 
 	-- Destination signs are visual landmarks; actual shop/daily/leaderboard actions come later.
 	sign("PlaySign", "CLIMB\nTHE TOWER", Vector3.new(0, 8, -39), gold)
+	currentMap.PlaySign.CFrame *= CFrame.Angles(0, math.rad(180), 0)
 	sign("ShopSign", "TRAIL\nSHOP", Vector3.new(39, 6, 0), cyan)
 	sign("DailySign", "DAILY\nREWARD", Vector3.new(-39, 6, 0), gold)
 	sign("LeaderboardSign", "TOP\nCLIMBERS", Vector3.new(0, 6, 39), ember)
