@@ -412,7 +412,9 @@ local function createBonk(player)
             end
         end
     end)
-    tool.Parent = player:WaitForChild("Backpack")
+    local backpack = player:WaitForChild("Backpack")
+    if backpack:FindFirstChild("Bonk") then tool:Destroy() return end
+    tool.Parent = backpack
 end
 
 local function onPlayerAdded(player)
@@ -423,6 +425,10 @@ local function onPlayerAdded(player)
     end
     profile.Passes = type(profile.Passes) == "table" and profile.Passes or {}
     profile.Boosts = type(profile.Boosts) == "table" and profile.Boosts or {}
+    profile.Cosmetics = type(profile.Cosmetics) == "table" and profile.Cosmetics or {}
+    profile.StarterPack = type(profile.StarterPack) == "table" and profile.StarterPack or { Purchased = false, OfferStarted = 0 }
+    profile.Daily = type(profile.Daily) == "table" and profile.Daily or { LastClaimDay = -1, Streak = 0, GraceUsed = false, SessionClaims = {}, QuestDay = -1, Quests = {} }
+    profile.Tutorial = type(profile.Tutorial) == "table" and profile.Tutorial or { Complete = false, Step = 0 }
     profile.Slimes = type(profile.Slimes) == "table" and profile.Slimes or {}
     local base = assignBase(player)
     if not base then player:Kick("This server is full.") return end
@@ -441,6 +447,7 @@ local function onPlayerAdded(player)
     local offlineIncome = 0
     for _, slime in pairs(profile.Slimes) do offlineIncome += (slime.Income or 0) end
     local earned = math.floor(offlineIncome * offline * Config.OFFLINE.RATE)
+    if profile.Boosts.DoubleOfflineNext then earned *= 2 profile.Boosts.DoubleOfflineNext = false end
     profile.Cash += earned
     profile.Stats.LastSeen = now()
     updateStats(player)
@@ -467,6 +474,11 @@ end
 
 Players.PlayerAdded:Connect(onPlayerAdded)
 Players.PlayerRemoving:Connect(function(player)
+    for id, slime in pairs(runtimeSlimes[player] or {}) do
+        slimeById[id] = nil
+        if slime.Model then slime.Model:Destroy() end
+        if slime.Pile then slime.Pile:Destroy() end
+    end
     Data.unload(player)
     local base = baseFor(player)
     if base then base.Owner = nil base.Model:SetAttribute("OwnerUserId", nil) end
@@ -500,13 +512,19 @@ action.OnServerEvent:Connect(function(player, intent, payload)
         if (lockReady[player] or 0) > now() then return end
         lockReady[player] = now() + Config.STEAL.BASE_LOCK_COOLDOWN
         base.LockedUntil = now() + Config.STEAL.BASE_LOCK_SECONDS
-        base.LockDoor.CanCollide = true
+        base.LockDoor.Transparency = 0.05
         task.delay(Config.STEAL.BASE_LOCK_SECONDS, function()
-            if base.LockedUntil <= now() then base.LockDoor.CanCollide = false end
+            if base.LockedUntil <= now() then base.LockDoor.Transparency = 0.45 end
         end)
     elseif intent == "Rebirth" then
         if profile.Cash < Config.REBIRTH.REQUIRED_CASH or profile.Rebirths >= Config.REBIRTH.MAX then return end
         profile.Cash, profile.Slimes = 0, {}
+        for id, slime in pairs(runtimeSlimes[player] or {}) do
+            slimeById[id] = nil
+            if slime.Model then slime.Model:Destroy() end
+            if slime.Pile then slime.Pile:Destroy() end
+        end
+        runtimeSlimes[player] = {}
         profile.Rebirths += 1
         for _, pad in ipairs(base.Pads:GetChildren()) do
             pad:SetAttribute("Occupied", false)
@@ -702,6 +720,9 @@ task.spawn(function()
                         if profile.Passes.AutoCollect then
                             profile.Cash += earned
                             profile.Stats.TotalCashEarned += earned
+                            local today = dayNumber()
+                            if profile.Stats.DailyCashDay ~= today then profile.Stats.DailyCashDay, profile.Stats.DailyCashEarned = today, 0 end
+                            profile.Stats.DailyCashEarned += earned
                         elseif slime.Pile then
                             local amount = (slime.Pile:GetAttribute("Amount") or 0) + earned
                             slime.Pile:SetAttribute("Amount", amount)
