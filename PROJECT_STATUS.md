@@ -118,6 +118,7 @@ build/                       generated place files (gitignored)
 - Shop: 10 cosmetics (5 trails, 2 sparkles, 2 tags, 1 aura), buy/equip/unequip, server-authoritative,
   ownership and equipped kind saved.
 - DBG overlay: build stamp, client + server errors (stamped with build id), round state, save-blocked warning.
+- Code-generated volcanic basecamp lobby: layered plaza, cyan spawn pad, climb gate, guide lanes, decorative lava moat, landmark signs, and accent lighting. Signs are visual only; their interactions are not wired yet.
 - Publish pipeline: `check` -> `build` -> `commit` -> `publish` (Open Cloud).
 
 ## 4. Missing features
@@ -128,7 +129,7 @@ Planned milestones not done yet:
 2. Gamepasses: 2x Coins, VIP, Extra Life. Needs dashboard IDs from the creator.
 3. Remaining mutations from the plan: Slippery (ice), Jumbo Jumps, Rain of Rocks, Mirror Tower.
 4. Extra tower platform types: moving, disappearing, bounce pad, spinner bar, narrow beam.
-5. Lobby: buttons for Daily / Invite (`SocialService:PromptGameInvite`), camera/spectate next-prev buttons.
+5. Functional lobby interactions: Daily reward, Invite (`SocialService:PromptGameInvite`), leaderboards, and camera/spectate next-prev buttons. Current lobby signs are visual landmarks only.
 6. Polish pass: sounds, floating "+coins" feedback, UI tweens, icon, thumbnail, height meter bar.
 7. Release: `Config.Debug = false`, release checklist from `docs/08`.
 
