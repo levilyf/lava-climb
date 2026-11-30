@@ -48,13 +48,12 @@ function Economy.roundCoins(height, survived, won)
 end
 
 function Economy.applyRound(data, height, survived, won)
-	local clean = Economy.sanitize(data)
 	local safeHeight = math.max(0, height or 0)
-	clean.Coins = clean.Coins + Economy.roundCoins(safeHeight, survived, won)
-	clean.BestHeight = math.max(clean.BestHeight, math.floor(safeHeight))
-	clean.Wins = clean.Wins + (won and 1 or 0)
-	clean.RoundsPlayed = clean.RoundsPlayed + 1
-	return clean
+	data.Coins = data.Coins + Economy.roundCoins(safeHeight, survived, won)
+	data.BestHeight = math.max(data.BestHeight, math.floor(safeHeight))
+	data.Wins = data.Wins + (won and 1 or 0)
+	data.RoundsPlayed = data.RoundsPlayed + 1
+	return data
 end
 
 return Economy

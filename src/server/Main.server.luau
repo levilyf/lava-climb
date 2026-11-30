@@ -10,6 +10,7 @@ local Data = require(script.Parent:WaitForChild("Data"))
 local Lava = require(script.Parent:WaitForChild("Lava"))
 local MutationEffects = require(script.Parent:WaitForChild("MutationEffects"))
 local RoundsModule = require(script.Parent:WaitForChild("Rounds"))
+local ShopService = require(script.Parent:WaitForChild("Shop"))
 local Tower = require(script.Parent:WaitForChild("Tower"))
 
 local rounds = nil
@@ -232,4 +233,5 @@ end
 
 beginIntermission()
 Data.start()
+ShopService.start()
 rounds:start()

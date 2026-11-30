@@ -6,14 +6,15 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Economy = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Economy"))
+local Shop = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Shop"))
 
 local Data = {}
 local store = DataStoreService:GetDataStore("LavaClimb_v1")
-local base = {}
+local cache = {}
 local loaded = {}
-local earned = {}
 local loading = {}
 local saving = {}
+local pending = {}
 local blocked = {}
 
 local function keyFor(player)
@@ -51,22 +52,12 @@ local function applyLeaderstats(player, data)
 	setValue("RoundsPlayed", data.RoundsPlayed)
 end
 
-local function recompute(player)
-	local data = base[player] or Economy.defaultData()
-	local list = earned[player]
-	if list then
-		for index = 1, #list do
-			local item = list[index]
-			data = Economy.applyRound(data, item.height, item.survived, item.won)
-		end
-	end
-	return data
-end
-
 local function refresh(player)
-	local data = recompute(player)
+	local data = cache[player]
+	if not data then
+		return
+	end
 	applyLeaderstats(player, data)
-	return data
 end
 
 local function tryLoad(player)
@@ -76,11 +67,27 @@ local function tryLoad(player)
 	if not ok then
 		return nil, stored
 	end
-	base[player] = Economy.sanitize(stored)
+
+	local data = Economy.sanitize(stored)
+	local inventory = Shop.sanitize(data)
+	data.Owned = inventory.Owned
+	data.Equipped = inventory.Equipped
+
+	cache[player] = data
 	loaded[player] = true
 	blocked[player] = nil
 	player:SetAttribute("SaveBlocked", false)
-	local data = refresh(player)
+
+	local queue = pending[player]
+	if queue then
+		for index = 1, #queue do
+			local item = queue[index]
+			Economy.applyRound(data, item.height, item.survived, item.won)
+		end
+		pending[player] = nil
+	end
+
+	refresh(player)
 	print("[Data] Loaded " .. player.Name)
 	return data
 end
@@ -106,22 +113,71 @@ local function load(player)
 	loading[player] = nil
 	blocked[player] = true
 	player:SetAttribute("SaveBlocked", true)
-	base[player] = Economy.defaultData()
+	cache[player] = Economy.defaultData()
 	refresh(player)
 	warn("[Data] " .. player.Name .. " plays without saving; real save kept untouched")
 end
 
 function Data.applyRound(player, height, survived, won)
-	local before = recompute(player).Coins
-	local list = earned[player]
-	if not list then
-		list = {}
-		earned[player] = list
+	local data = cache[player]
+	if not data then
+		local queue = pending[player]
+		if not queue then
+			queue = {}
+			pending[player] = queue
+		end
+		table.insert(queue, { height = height, survived = survived, won = won })
+		return
 	end
-	table.insert(list, { height = height, survived = survived, won = won })
 
-	local data = refresh(player)
+	local before = data.Coins
+	Economy.applyRound(data, height, survived, won)
+	refresh(player)
 	print("[Data] " .. player.Name .. " earned " .. (data.Coins - before) .. " coins")
+end
+
+function Data.get(player)
+	return cache[player]
+end
+
+function Data.spend(player, amount)
+	local data = cache[player]
+	if not data or data.Coins < amount then
+		return false
+	end
+	data.Coins = data.Coins - amount
+	refresh(player)
+	return true
+end
+
+function Data.setOwned(player, id)
+	local data = cache[player]
+	if not data then
+		return
+	end
+	if not data.Owned then
+		data.Owned = {}
+	end
+	data.Owned[id] = true
+end
+
+function Data.setEquipped(player, kind, id)
+	local data = cache[player]
+	if not data then
+		return
+	end
+	if not data.Equipped then
+		data.Equipped = {}
+	end
+	data.Equipped[kind] = id
+end
+
+function Data.clearEquipped(player, kind)
+	local data = cache[player]
+	if not data or not data.Equipped then
+		return
+	end
+	data.Equipped[kind] = nil
 end
 
 local function save(player)
@@ -129,7 +185,7 @@ local function save(player)
 		return
 	end
 	saving[player] = true
-	local data = recompute(player)
+	local data = cache[player]
 
 	for attempt = 1, 3 do
 		local ok, err = pcall(function()
@@ -150,14 +206,18 @@ local function save(player)
 	warn("[Data] Giving up save for " .. player.Name)
 end
 
+function Data.saveNow(player)
+	save(player)
+end
+
 function Data.start()
 	Players.PlayerAdded:Connect(load)
 	Players.PlayerRemoving:Connect(function(player)
 		save(player)
-		base[player] = nil
+		cache[player] = nil
 		loaded[player] = nil
-		earned[player] = nil
 		loading[player] = nil
+		pending[player] = nil
 		blocked[player] = nil
 	end)
 
@@ -165,19 +225,6 @@ function Data.start()
 	for index = 1, #currentPlayers do
 		load(currentPlayers[index])
 	end
-
-	task.spawn(function()
-		while true do
-			task.wait(20)
-			local currentPlayers = Players:GetPlayers()
-			for index = 1, #currentPlayers do
-				local player = currentPlayers[index]
-				if blocked[player] and not loaded[player] then
-					task.spawn(load, player)
-				end
-			end
-		end
-	end)
 
 	task.spawn(function()
 		while true do
