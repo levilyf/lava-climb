@@ -20,7 +20,7 @@ Status: **core gameplay foundation committed; not launch-ready or runtime-verifi
 - UpdateAsync profile storage, session locks, schema migration, retry/backoff, Studio memory fallback, 60-second autosave, leave/shutdown saves and 100 receipt IDs.
 - One ProcessReceipt handler with idempotent grant/save behavior and game pass ownership checks. IDs remain placeholders at 0.
 
-## Latest hotfix (2026-11-30)
+## Visual world rebuild (2026-11-30)\n- Reworked the generated world with layered island rims, a central hub inlay, themed Meadow trees and flower beds, crystal/rock decorations for later zones, sky clouds, base walkways with rails, base signboards and canopy structures.\n- Zone 1 now reuses the central hub island instead of generating a second island directly on top of it.\n- Replaced the oversized blank-platform presentation with distinct visual landmarks and paths. Geometry is still primitive-Part based; custom meshes, terrain sculpting, imported assets and final art polish are not included.\n- Replaced the HUD layout with a more compact mobile-first arrangement in the client script.\n- Studio rendering, collision, mobile safe-area and performance checks remain pending.\n\n## Latest hotfix (2026-11-30)
 - Added an emergency solid hub floor and neutral SpawnLocation before decorative generation.
 - Lighting setup is now isolated with pcall.
 - Map generation now runs before the player Data module is required.
