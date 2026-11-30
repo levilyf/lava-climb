@@ -74,7 +74,6 @@ function Tower.buildLobby()
 	local ember = Color3.fromRGB(255, 104, 45)
 	local gold = Color3.fromRGB(255, 190, 75)
 	local cyan = Color3.fromRGB(65, 220, 255)
-	local pale = Color3.fromRGB(225, 240, 250)
 
 	local function part(name, size, position, color, material, shape, collide)
 		local object = makePart("Part", name, size, position, color, material)
