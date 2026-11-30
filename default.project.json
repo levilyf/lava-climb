@@ -1,14 +1,31 @@
 {
-  "name": "MyGame",
+  "name": "SlimeHeist",
   "tree": {
     "$className": "DataModel",
-    "Workspace": { "$className": "Workspace" },
-    "ReplicatedStorage": { "$className": "ReplicatedStorage", "Shared": { "$path": "src/shared" } },
-    "ReplicatedFirst": { "$className": "ReplicatedFirst", "$path": "src/first" },
-    "ServerScriptService": { "$className": "ServerScriptService", "$path": "src/server" },
+    "Workspace": {
+      "$className": "Workspace",
+      "$properties": {
+        "StreamingEnabled": true
+      }
+    },
+    "ReplicatedStorage": {
+      "$className": "ReplicatedStorage",
+      "Shared": { "$path": "src/shared" }
+    },
+    "ReplicatedFirst": {
+      "$className": "ReplicatedFirst",
+      "$path": "src/first"
+    },
+    "ServerScriptService": {
+      "$className": "ServerScriptService",
+      "$path": "src/server"
+    },
     "StarterPlayer": {
       "$className": "StarterPlayer",
-      "StarterPlayerScripts": { "$className": "StarterPlayerScripts", "$path": "src/client" }
+      "StarterPlayerScripts": {
+        "$className": "StarterPlayerScripts",
+        "$path": "src/client"
+      }
     }
   }
 }
