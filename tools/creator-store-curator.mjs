@@ -123,7 +123,7 @@ for (const item of all) {
   else previous.alsoMatched = [...new Set([...(previous.alsoMatched ?? []), item.matchedQuery])];
 }
 const candidates = [...unique.values()].filter(item =>
-  item.name && item.price === 0 && item.creatorVerified === true && item.purchasable !== true
+  item.name && item.price === 0 && item.creatorVerified === true
 );
 
 const output = {
