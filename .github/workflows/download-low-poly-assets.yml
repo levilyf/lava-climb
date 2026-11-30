@@ -240,9 +240,13 @@ jobs:
               }
               const bytes = Buffer.from(await response.arrayBuffer());
               const type = response.headers.get('content-type') || 'unknown';
-              const prefix = bytes.subarray(0, 32).toString('utf8');
-              if (bytes.length < 32 || /html/i.test(type) || /<!doctype html|<html/i.test(prefix)) {
-                report.push({ ...item, status: 'REJECTED_NON_MODEL', contentType: type, bytes: bytes.length });
+              const prefix = bytes.subarray(0, 64).toString('utf8');
+              // Reject: too small, HTML, JSON error responses, non-XML
+              const isErrorJson = /application\/json/i.test(type) && /"errors"|\"code\":\s*\d+|\"message\"/i.test(prefix);
+              const isXmlModel = prefix.trim().startsWith('<roblox');
+              if (bytes.length < 256 || /html/i.test(type) || /<!doctype html|<html/i.test(prefix) || isErrorJson || !isXmlModel) {
+                report.push({ ...item, status: isErrorJson ? 'REJECTED_API_ERROR' : 'REJECTED_NON_MODEL', contentType: type, bytes: bytes.length, header: prefix.slice(0, 80) });
+                console.log(`REJECTED ${item.id}: ${isErrorJson ? 'API error' : 'not a model'} (${bytes.length} bytes, ${type})`);
                 continue;
               }
               const ext = prefix.startsWith('<roblox') ? 'rbxmx' : 'rbxm';
