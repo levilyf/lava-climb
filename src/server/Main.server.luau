@@ -100,7 +100,8 @@ local function rarityFor()
         end
     end
     local averageLuck = count > 0 and luckLevel / count or 0
-    local shift = averageLuck * Config.BELT_LUCK.ODDS_PER_LEVEL
+    local averageRebirthShift = count > 0 and (rebirthLevel / count) * Config.BELT_LUCK.ODDS_PER_LEVEL or 0
+    local shift = averageLuck * Config.BELT_LUCK.ODDS_PER_LEVEL + averageRebirthShift
     local weights, total = {}, 0
     for i, rarity in ipairs(Config.RARITIES) do
         local weight = rarity.Weight
@@ -447,6 +448,14 @@ local function onPlayerAdded(player)
     profile.Daily = type(profile.Daily) == "table" and profile.Daily or { LastClaimDay = -1, Streak = 0, GraceUsed = false, SessionClaims = {}, QuestDay = -1, Quests = {} }
     profile.Tutorial = type(profile.Tutorial) == "table" and profile.Tutorial or { Complete = false, Step = 0 }
     profile.Slimes = type(profile.Slimes) == "table" and profile.Slimes or {}
+    profile.Slimedex = type(profile.Slimedex) == "table" and profile.Slimedex or {}
+    for passName, pass in pairs(Config.MONETIZATION.Passes) do
+        if pass.Id > 0 then
+            local ok, owned = pcall(function() return MarketplaceService:UserOwnsGamePassAsync(player.UserId, pass.Id) end)
+            if ok then profile.Passes[passName] = owned end
+        end
+    end
+    if profile.Passes.ExtraPads then profile.Pads = math.min(Config.PADS.MAX, math.max(profile.Pads, Config.PADS.START + Config.PADS.EXTRA_PASS)) end
     local base = assignBase(player)
     if not base then player:Kick("This server is full.") return end
     player.CharacterAdded:Connect(function(character)
@@ -587,10 +596,24 @@ action.OnServerEvent:Connect(function(player, intent, payload)
             profile.Daily.GraceUsed = false
         end
         local reward = Config.DAILY_REWARDS[rewardDay]
-        if reward.Type == "Cash" then profile.Cash += reward.Amount
-        elseif reward.Type == "Gems" then profile.Gems += reward.Amount
-        else profile.Daily[reward.Type .. "Claimed"] = true end
-        profile.Daily.Streak = rewardDay
+        if reward.Type == "Cash" then
+            profile.Cash += reward.Amount
+        elseif reward.Type == "Gems" then
+            profile.Gems += reward.Amount
+        elseif reward.Type == "LuckPotion" then
+            profile.Boosts.LuckUntil = now() + (reward.Seconds or 600)
+        elseif reward.Type == "RareEgg" or reward.Type == "EpicEgg" then
+            local rarity = reward.Type == "RareEgg" and Config.RARITIES[3] or Config.RARITIES[4]
+            local mutation = Config.MUTATIONS[#Config.MUTATIONS]
+            local id = HttpService:GenerateGUID(false)
+            local record = { Id = id, Rarity = rarity.Name, Mutation = mutation.Name, Income = rarity.Income }
+            profile.Slimes[id] = record
+            profile.Slimedex[rarity.Name .. ":" .. mutation.Name] = true
+            local pad = freePad(base, profile)
+            if pad then placeOwnedSlime(player, record, pad) end
+        end
+        profile.Daily.Streak = rewardDay == 7 and 0 or rewardDay
+        if rewardDay == 7 then profile.Daily.GraceUsed = false end
         profile.Daily.LastClaimDay = today
         updateStats(player)
     end
