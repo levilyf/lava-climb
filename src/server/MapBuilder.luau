@@ -22,10 +22,26 @@ local function lighting()
 end
 function Builder.Build()
  local old=workspace:FindFirstChild("SlimeSmashWorld");if old then old:Destroy() end
- lighting()
  local world=Instance.new("Folder");world.Name="SlimeSmashWorld";world.Parent=workspace
+
+ -- Create a reliable safety floor and a real Roblox SpawnLocation first.
+ -- Even if later decoration or gameplay setup fails, players never fall into void.
+ local safetyFloor=part(world,"EmergencyHubFloor",Vector3.new(220,8,220),CFrame.new(0,0,0),C.PALETTE.MINT,Enum.Material.SmoothPlastic)
+ local spawn=Instance.new("SpawnLocation")
+ spawn.Name="HubSpawn"
+ spawn.Size=Vector3.new(12,1,12)
+ spawn.CFrame=CFrame.new(0,5,0)
+ spawn.Anchored=true
+ spawn.CanCollide=true
+ spawn.Neutral=true
+ spawn.Enabled=true
+ spawn.Duration=0
+ spawn.Transparency=0.15
+ spawn.Material=Enum.Material.Neon
+ spawn.Color=C.PALETTE.LEMON
+ spawn.Parent=world
+ pcall(lighting)
  local hub=part(world,"HubIsland",Vector3.new(190,8,190),CFrame.new(0,0,0),C.PALETTE.MINT,nil,Enum.PartType.Cylinder);hub.CFrame*=CFrame.Angles(0,0,math.rad(90))
- local spawn=part(world,"HubSpawn",Vector3.new(12,1,12),CFrame.new(0,5,0),C.PALETTE.LEMON,Enum.Material.Neon,Enum.PartType.Cylinder)
  local sumo=part(world,"SumoSignup",Vector3.new(14,1,14),CFrame.new(0,5,38),C.PALETTE.PINK,Enum.Material.Neon,Enum.PartType.Cylinder);sign(world,"SLIME SUMO",CFrame.new(0,11,48),C.PALETTE.PINK)
  local mega=part(world,"MegaEggPad",Vector3.new(18,2,18),CFrame.new(0,5,-38),C.PALETTE.LEMON,Enum.Material.Neon,Enum.PartType.Cylinder);sign(world,"MEGA EGG",CFrame.new(0,12,-48),C.PALETTE.LEMON)
  local bases={}
