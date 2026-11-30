@@ -32,13 +32,13 @@ The script uses the documented `GET /toolbox-service/v2/assets:search` endpoint 
 The repository includes `.github/workflows/download-low-poly-assets.yml`. It downloads candidate Roblox model files into a GitHub Actions artifact; it does not insert them into the place.
 
 Before running it:
-1. In Creator Hub → Credentials, create an API key for asset reading.
+1. In Creator Hub → Credentials, use the existing `ROBLOX_UNIVERSAL_API_KEY` secret's matching Roblox Open Cloud API key.
 2. Add **Assets** to Access Permissions and grant **Read** for the relevant experience, following Roblox's current Open Cloud asset permissions.
-3. In GitHub → Settings → Secrets and variables → Actions, add `ROBLOX_ASSET_READ_API_KEY`.
+3. In GitHub → Settings → Secrets and variables → Actions, add `ROBLOX_UNIVERSAL_API_KEY`.
 4. Open Actions → **Download low-poly Roblox assets** → Run workflow.
 5. Download the `slime-smash-low-poly-models` artifact from the completed run.
 
-If Roblox denies access to third-party Creator Store assets even with this key, those models cannot be fetched through this route. Do not share the API key in chat or commit it.
+If Roblox denies access to third-party Creator Store assets even with this key, those models cannot be fetched through this route. The workflow now reads `ROBLOX_UNIVERSAL_API_KEY`. Do not share the key in chat or commit it. For security, a dedicated key limited to the minimum required Assets → Read permission is safer than a universal key with every permission.
 
 ## Required review before import
 For every candidate:
