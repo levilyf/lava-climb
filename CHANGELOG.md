@@ -1,16 +1,17 @@
-# CHANGELOG — Slime Heist conversion
+# CHANGELOG — Slime Smash
 
-- 2026-11-30: Preserved the pre-conversion Lava Climb baseline in Git history before replacing the active project direction.
-- 2026-11-30: Reused the existing repository and retained `tools/`, `.gitignore`, `.env.example`, and the Rojo project mapping instead of creating a duplicate repository.
-- 2026-11-30: Renamed the Rojo project root to `SlimeHeist` and enabled Workspace streaming in the project file.
-- 2026-11-30: Set the game title to `Slime Heist`; this remains a working title and can be changed in Config.
-- 2026-11-30: Interpreted the unspecified “+1 style progression” as incremental slime collection and income growth; no separate click-to-level mechanic is added.
-- 2026-11-30: Used code-generated candy geometry and slimes only; no external models or unverified toolbox assets.
-- 2026-11-30: Kept all pass and product IDs at 0 until the owner creates them in Creator Hub.
-- 2026-11-30: Left all sound IDs empty because no audio asset IDs have been verified.
-- 2026-11-30: Set the server target to eight players in game design; Creator Hub server-size configuration remains a manual requirement.
-- 2026-11-30: Chose a one-second server income tick and per-pad cash piles to avoid per-slime background loops.
-- 2026-11-30: Daily reset uses UTC epoch-day calculation (`floor(os.time()/86400)`).
-- 2026-11-30: Kept trading out of v1 to reduce scam and moderation risk.
-- 2026-11-30: Monetization remains disabled/incomplete until pass ownership, receipt processing, purchase UI, odds disclosures and cooldown enforcement are implemented and tested.
-- 2026-11-30: Roblox runtime, API, static, unit and build checks were not run during this conversion; no publish was performed.
+- 2026-11-30: Created a checkpoint commit before the Slime Smash conversion. Baseline checkpoint: ca7a03bf88905b1bba24c11be8e1b3ba6b0c87af.
+- 2026-11-30: Replaced Slime Heist as the active game. All player-vs-player stealing and defense mechanics are removed.
+- 2026-11-30: Removed src/server/Tower.luau and src/client/RoundHud.client.luau, which belonged to the previous implementation.
+- 2026-11-30: Removed the old Lua tests for Lava/Slime Heist gameplay; retained build, static-check, API-check and publishing tools.
+- 2026-11-30: Removed stale numbered Slime Heist documentation and replaced it with Slime Smash setup, launch and asset guides.
+- 2026-11-30: Preserved tools, .gitignore, .env.example, build, src/first and the Rojo mapping.
+- 2026-11-30: Used procedural Parts for the map, eggs, slimes, UI and simple effects. No external models or unverified assets.
+- 2026-11-30: Personal eggs are server-owned per player; clients hide eggs belonging to other players.
+- 2026-11-30: Zone progression requires a Cash unlock and physical contact with the zone gate.
+- 2026-11-30: Ride stats are capped and intended as convenience, not a competitive advantage.
+- 2026-11-30: Sumo movement stats are standardized. Robux purchases do not change Sumo stats.
+- 2026-11-30: Game pass and developer product IDs remain 0 until created in Creator Hub.
+- 2026-11-30: Sound IDs remain empty because no audio IDs have been verified.
+- 2026-11-30: Several retention, monetization and competitive systems remain incomplete and are listed in PROJECT_STATUS.md.
+- 2026-11-30: No Roblox runtime test or publish was performed in this environment.

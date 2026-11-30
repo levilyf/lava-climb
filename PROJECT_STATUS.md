@@ -1,50 +1,34 @@
-# PROJECT_STATUS.md — Slime Heist
+# Project Status — Slime Smash
 
 Repository: https://github.com/levilyf/lava-climb  
-Branch: `main`  
-Game: `Slime Heist`  
-Status: **early code foundation, not launch-ready**
+Branch: main  
+Game: Slime Smash  
+Status: **core foundation committed; not launch-ready**
 
-The old Lava Climb project is preserved in Git history. The working tree is being repurposed for Slime Heist. The existing Termux build/check/publish toolkit and Rojo project mapping are retained.
+## Implemented
+- Replaced active Slime Heist code with Slime Smash Config, Data, procedural MapBuilder, server gameplay and mobile HUD.
+- Eight pastel bases, five candy-mountain zone islands, simple climb ledges, personal server-owned eggs and local hiding of other players' eggs.
+- Server-validated smash intent, egg HP, pickaxe damage, zone rarity odds, mutations, hatch, slime pads, passive Cash piles and proximity collection.
+- Pickaxe upgrades, Cash zone unlock purchase plus physical gate touch, ride speed convenience, rebirth reset and tutorial 5-HP first egg.
+- Guarded Nest egg and NPC guard chase foundation, with timeout/return logic and one-use Guard Shield product flag.
+- Basic Sumo queue/round and server impulse bump logic, shared Mega Egg prompt, event banner rotation, daily claim and session gift foundations.
+- UpdateAsync profile wrapper with session locks, schema migration, retries, Studio memory fallback and 100 receipt IDs.
+- One ProcessReceipt handler, cached pass ownership and grant-save idempotency pattern. All monetization IDs remain placeholders.
 
-## Current code
-- `src/shared/Config.luau`: central game tuning, rarity/economy tables, mutation odds, retention values, event dates, monetization prices, placeholder IDs and empty sound IDs.
-- `src/server/Data.luau`: profile schema, migration, UpdateAsync session lock, retry/backoff, Studio memory fallback, autosave API and receipt-history helpers.
-- `src/server/Tower.luau`: procedural candy island, central conveyor and eight pastel base platforms with pad layouts.
-- `src/server/Main.server.luau`: initial server systems for base assignment, conveyor slime spawning, weighted rarity/mutation, buying, slime placement, passive pile accumulation, collection, Rare+ steal prompts, 25-second delivery, Bonk, Base Lock, pad upgrades, rebirth, daily claim stub, offline earnings calculation, autosave and invite intent.
-- `src/client/RoundHud.client.luau`: first mobile HUD and touch menu for Shop, Daily, Quests, Slimedex, Lock, Rebirth, pad upgrade and Invite.
-- `default.project.json`: renamed to SlimeHeist and enables Workspace streaming in the Rojo project.
+## Incomplete or unverified
+- Guarded Nest success/fail flow needs multiplayer runtime testing and its wild slime follow animation is not finished.
+- Sumo needs bot fill, proper signup countdown UI, arena camera/respawn polish and a full 4–8 player test.
+- Mega Egg rewards and event modifiers need a complete balance and exploit pass.
+- Full daily quest UI/claim chest, streak grace edge cases, Slimedex reward claim UI, gifts UI, daily egg and Zone of the Day are incomplete.
+- Jelly Climb is procedural ledge geometry, but checkpoint recovery and gate reach checks are not fully enforced.
+- Ride currently adjusts movement stats and attaches a simple slime visual; it is not a polished ride controller.
+- Shop UI, random-reward odds disclosure, Starter Pack real 48-hour offer UI, cosmetics inventory, VIP visuals/chat tag and purchase prompt cooldown UX are incomplete.
+- Auto Smash ownership is recognized but needs final pass testing; VIP, Extra Pads and Lucky Eggs require complete benefit/UI validation.
+- Winter event data exists; snowy zone variants and Frostbite slime visuals are incomplete.
+- Low Graphics and sound toggles are not complete. Sound IDs remain empty.
+- No Roblox runtime test, static check, API check or build has been run after this conversion. No place was published.
 
-## Not complete
-1. Daily grace-day rules, session gifts, quest generation/progress/chest, full Slimedex completion rewards.
-2. Complete tutorial flow with arrow and four required actions; current tutorial UI is only a basic hint.
-3. Theft edge cases, robust owner-leave behavior, return-to-owner logic and full exploit testing.
-4. Full shop UI and server purchase flow, pass ownership cache, ProcessReceipt idempotent grant/save path, real IDs, purchase prompt cooldown policy.
-5. Luck upgrade, luck potions, all cosmetics, base themes, showcase podium, friend income UI and leaderboard rewards/boards.
-6. Events scheduler, event modifiers, weekend event, Frozen winter visuals and Frostbite slime catalog.
-7. Low graphics toggle, music/SFX toggles, verified audio assets, full juice/haptics and rarity reveal presentation.
-8. Full HUD data formatting, red-dot badge system, settings and all screen flows.
-9. Static checks, API checks, tests, place build and live Roblox verification have not been run after the replacement.
+## Local checks
+Run node tools/check.mjs, node tools/api-check.mjs, node --test tools/build.test.mjs and node tools/build.mjs from the repository root.
 
-## Known implementation risks to fix before a public test
-- Runtime testing has not happened. Roblox API/property compatibility and Luau syntax still need validation with the repo scripts and an actual Roblox server.
-- Verify that the builder and old test suite do not include stale Lava Climb assumptions.
-- Audit profile serialization and session locking under simultaneous joins, shutdown and DataStore failure.
-- The current income display applies multipliers, but pile accumulation needs a final audit to ensure the same multiplier is applied to earned Cash.
-- Base pads and the central conveyor need an in-game camera/scale check on a phone.
-- Server max player count must be set to 8 in Creator Hub; a script cannot reliably change the experience's server-size setting.
-- Pass/product IDs are zero placeholders. Purchases must remain disabled until the owner creates and configures them.
-- All audio IDs are intentionally empty pending verification.
-
-## Required local checks
-```sh
-git pull --ff-only origin main
-node tools/check.mjs
-node tools/api-check.mjs
-node --test tools/build.test.mjs
-node tools/build.mjs
-```
-The existing Lua tests are Lava Climb-specific and must be rewritten before their results can validate Slime Heist.
-
-## Publishing
-Do not publish until the checks pass, a Roblox runtime test has been completed, Creator Hub setup is done, and the owner explicitly approves publishing.
+Do not publish until static checks pass, the place is tested in Roblox on a phone and with multiple players, Creator Hub setup is complete, and the owner explicitly approves.

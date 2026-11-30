@@ -1,36 +1,30 @@
-# Slime Heist — Launch Plan
+# Slime Smash — Launch Plan
 
 ## Store title
-**Slime Heist! 🩷 Steal Cute Slimes**
+Slime Smash! Cute Slime Hatching Simulator
 
-Keep the title readable on small screens. The working title remains `Slime Heist` in Config.
-
-## Short description
-Collect adorable slimes, build your candy base, and stack Cash while you explore! Buy rare slimes from the conveyor, upgrade your collection, and protect your best ones from sneaky thieves. Rebirth to grow stronger and discover every mutation!
+## Description
+Smash giant candy eggs and hatch adorable slimes! Build your slime base, stack Cash, upgrade your pickaxe and climb the candy mountain to discover rare new eggs. Ride your best slime, dodge guarded nests and bump rivals in Slime Sumo. How far can your collection grow?
 
 ## Search keywords
-slime, slime tycoon, steal, collect, simulator, idle income, base building, cute, pets, rare, rebirth, conveyor, multiplayer.
+slime, slime hatch, egg simulator, pet simulator, smash eggs, clicker, idle tycoon, candy mountain, slime collection, rebirth, slime sumo, mobile simulator.
 
 ## Icon brief
-Square 1:1 image. One large, expressive pastel mint slime with glossy eyes and a mischievous smile, clutching a shiny golden slime egg. Bubblegum-pink and lemon-yellow candy shapes behind it. Strong silhouette, thick clean edges, bright high contrast, no tiny text, readable at Roblox icon size.
+Square 1:1 composition. One cute glossy mint slime bursting out of a cracked pink-and-yellow candy egg. A giant toy pickaxe in the foreground, expressive eyes, bright high-contrast pastel palette, thick silhouette and no tiny text.
 
 ## Thumbnail brief
-16:9 action scene. A player sprints from a rival's candy island carrying a glowing Diamond slime while the owner chases with a giant pink Bonk mallet. The centre conveyor is visible with several colorful slimes. Pastel floating bases, readable expressions, bright golden-hour lighting, strong depth. Leave a clean space for short title text.
+16:9 action scene. Three players on a candy mountain, one smashing a giant glowing egg as a Legendary slime bursts out. Show the five colorful zone islands rising behind them, cute slimes and a giant toy pickaxe. Keep the action readable at small size.
 
 ## First-week player plan
-1. Invite 10–20 friends and ask them to play on mobile for at least 10 minutes. Watch where they get confused.
-2. Post a 15–25 second gameplay clip showing a rare slime spawn, purchase, income collection and a steal chase.
-3. Share the private test link with small Roblox communities where promotion is allowed. Do not spam.
-4. Ask players one specific question: “What made you leave or what made you stay?”
-5. Track first-session completion, average session length, D1 return, likes and crash reports. Fix onboarding before buying ads or spending Robux.
+1. Invite 10–20 testers and watch the first-minute tutorial on phones.
+2. Post a short clip showing egg cracks, hatch reveal, base income and a ride climb.
+3. Share a private test link in Roblox communities where promotion is allowed.
+4. Track tutorial completion, first upgrade, first zone unlock, session length and D1 return.
+5. Fix confusing onboarding and mobile performance before paid promotion.
 
-No traffic or earnings are guaranteed. Do not spend money on promotion until the first 60 seconds and saving are stable.
-
-## First five post-launch updates
-1. **SlimeDex & quests:** complete collection rewards, daily quest pool and chest claim.
-2. **Winter event:** Frozen mutation, Frostbite slime variants, snow base theme and timed event rewards.
-3. **More base expression:** hats, trails, auras, base themes and best-slime showcase podium.
-4. **Social competition:** daily Cash leaderboard, all-time Rebirth leaderboard, friend bonus polish and reward delivery.
-5. **New conveyor content:** additional slime families, mutation combinations, new events and balanced rarity updates.
-
-Ship one stable update at a time. Do not add trading in v1.
+## First five updates
+1. Finish Guarded Nest NPC chase and rewards.
+2. Finish Slime Sumo and weekly wins board.
+3. Complete daily quests, session gifts, streak grace and Slimedex rewards.
+4. Complete Mega Egg, Zone of the Day and server events.
+5. Add cosmetics, more slime variants and the winter event.

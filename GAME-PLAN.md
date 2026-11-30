@@ -1,41 +1,19 @@
-# Slime Heist — Game Plan
+# Slime Smash
 
-Working title: `Slime Heist` (configured in `Config.GAME_NAME`).
+A mobile-first slime hatching and passive-income adventure for up to eight players.
 
-## Core loop
-1. A cute slime spawns on the centre conveyor every 4 seconds.
-2. Players buy it with Cash and it moves to an open pad at their base.
-3. Every owned slime generates passive Cash into a collectable pile.
-4. Cash buys stronger slimes, extra pads and belt luck. Rebirth resets Cash and slimes for permanent income growth.
-5. Rare+ slimes can be stolen. The thief has 25 seconds to reach their base; the owner can use free Bonk and Base Lock defenses.
+## Main loop
+Smash personal eggs with a giant pickaxe, hatch cute slimes, place them at your base, collect passive Cash, upgrade pickaxe power, unlock new zones and climb the candy mountain.
 
-## Launch rules
-- 8 players and 8 bases per server.
-- 6 starting pads, upgrade path to 18.
-- Only Rare and above can be stolen.
-- Five minutes of new-player steal protection.
-- Robux purchases never improve steal success or defense.
-- No trading in v1.
-- Server owns all economy and gameplay decisions.
-- Daily systems reset at 00:00 UTC.
-- Show odds for random rewards and use real countdowns only.
-- No unsolicited purchase prompt more than once per 10 minutes; never prompt during a chase.
+## Zones
+Meadow → Crystal Cave → Frost Peak → Candy Volcano → Cloud Kingdom. Each zone has its own egg HP, weighted rarity odds and color theme. All values are in src/shared/Config.luau.
 
-## Economy
-All rarity odds, costs, income, mutations, upgrades, rebirths, rewards, monetization prices, event dates and sound IDs live in `src/shared/Config.luau`. Never duplicate these values in scripts.
+## Additional modes
+- Ride collected slimes for capped movement convenience.
+- Guarded Nests add NPC chase pressure. Players never steal from each other.
+- Slime Sumo is a separate bump arena with standardized movement stats.
+- Mega Egg and timed events provide shared server goals.
+- Daily streaks, session gifts, quests and Slimedex support retention.
 
-## Visual identity
-Pastel candy islands, mint/bubblegum/lemon/sky/grape palette, dark rounded UI, Fredoka One type, cute sphere slimes with eyes, rarity glow and mutation colors. Use code-generated parts only. Mobile touch targets are the priority.
-
-## Planned systems
-- Conveyor spawn, weighted rarity and mutation rolls.
-- Base assignment, pads, slime placement, passive income and collect piles.
-- Stealing, escape timer, Bonk, Base Lock and new-player protection.
-- Daily streak, grace day, session gifts, daily quests and offline earnings.
-- Rebirth, events, daily Cash and all-time rebirth leaderboards.
-- Slimedex, friend bonus, showcase podiums and invite prompt.
-- Cosmetic shop, game passes, developer products and idempotent receipts.
-- Low graphics, sound settings, UI feedback and release hardening.
-
-## Current implementation note
-The first code pass is a playable foundation, not a finished launch build. Check `PROJECT_STATUS.md` for exact implemented and missing items. Do not describe unimplemented systems as complete.
+## Fairness
+No PvP stealing. Robux never improves Sumo stats or grants exclusive competitive power. Random reward odds must be shown. IDs remain 0 until created in Creator Hub.
