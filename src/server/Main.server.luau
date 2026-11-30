@@ -92,6 +92,7 @@ local function rarityFor(player)
         local weight = rarity.Weight
         if i >= 3 then weight *= (1 + shift * (i - 2)) end
         if profile and profile.Passes.LuckyBelt then weight *= (i >= 3 and 1.08 or 0.98) end
+        if profile and profile.Boosts and (profile.Boosts.LuckUntil or 0) > now() then weight *= (i >= 3 and 1.25 or 0.92) end
         weights[i] = weight
         total += weight
     end
@@ -191,6 +192,7 @@ local function recalcIncome(player)
     local multiplier = 1 + profile.Rebirths * Config.REBIRTH.INCOME_BONUS
     if profile.Passes.DoubleCash then multiplier *= 2 end
     if profile.Passes.VIP then multiplier *= 1.15 end
+    if profile.Boosts and (profile.Boosts.DoubleCashUntil or 0) > now() then multiplier *= 2 end
     player:SetAttribute("IncomePerSecond", math.floor(total * multiplier * (1 + socialBonus)))
 end
 
@@ -420,6 +422,7 @@ local function onPlayerAdded(player)
         return
     end
     profile.Passes = type(profile.Passes) == "table" and profile.Passes or {}
+    profile.Boosts = type(profile.Boosts) == "table" and profile.Boosts or {}
     profile.Slimes = type(profile.Slimes) == "table" and profile.Slimes or {}
     local base = assignBase(player)
     if not base then player:Kick("This server is full.") return end
@@ -597,6 +600,92 @@ task.spawn(function()
     end
 end)
 
+
+local productById = {}
+for key, product in pairs(Config.MONETIZATION.Products) do
+    if product.Id and product.Id > 0 then productById[product.Id] = { Key = key, Config = product } end
+end
+
+MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player, passId, purchased)
+    if not purchased then return end
+    local profile = Data.get(player)
+    if not profile then return end
+    for passName, pass in pairs(Config.MONETIZATION.Passes) do
+        if pass.Id == passId and passId > 0 then
+            profile.Passes[passName] = true
+            if passName == "ExtraPads" then
+                profile.Pads = math.min(Config.PADS.MAX, math.max(profile.Pads, Config.PADS.START + Config.PADS.EXTRA_PASS))
+                local base = baseFor(player)
+                if base then
+                    for i = Config.PADS.START + 1, profile.Pads do
+                        local pad = base.Pads:FindFirstChild("Pad" .. i)
+                        if pad then pad.Transparency = 0 end
+                    end
+                end
+            end
+            recalcIncome(player)
+            updateStats(player)
+        end
+    end
+end)
+
+MarketplaceService.ProcessReceipt = function(receipt)
+    local player = Players:GetPlayerByUserId(receipt.PlayerId)
+    if not player then return Enum.ProductPurchaseDecision.NotProcessedYet end
+    local profile = Data.get(player)
+    if not profile then return Enum.ProductPurchaseDecision.NotProcessedYet end
+    local purchaseId = tostring(receipt.PurchaseId)
+    if Data.receiptSeen(profile, purchaseId) then
+        return Data.save(player, false) and Enum.ProductPurchaseDecision.PurchaseGranted or Enum.ProductPurchaseDecision.NotProcessedYet
+    end
+    local product = productById[receipt.ProductId]
+    if not product then
+        warn("[Receipt] Unknown or unconfigured product id " .. tostring(receipt.ProductId))
+        return Enum.ProductPurchaseDecision.NotProcessedYet
+    end
+    local key, item = product.Key, product.Config
+    if key == "Gems100" or key == "Gems550" or key == "Gems1200" or key == "Gems2600" then
+        profile.Gems += item.Gems
+    elseif key == "Cash30m" or key == "Cash2h" then
+        local rate = player:GetAttribute("IncomePerSecond") or 0
+        local seconds = key == "Cash30m" and 1800 or 7200
+        profile.Cash += math.max(key == "Cash30m" and 5000 or 20000, rate * seconds)
+    elseif key == "LuckPotion" then
+        profile.Boosts.LuckUntil = math.max(now(), profile.Boosts.LuckUntil or 0) + (item.Duration or 900)
+    elseif key == "DoubleOffline" then
+        profile.Boosts.DoubleOfflineNext = true
+    elseif key == "LockReset" then
+        lockReady[player] = 0
+    elseif key == "MysteryEgg" or key == "StarterPack" then
+        if key == "StarterPack" and profile.StarterPack.Purchased then
+            return Enum.ProductPurchaseDecision.PurchaseGranted
+        end
+        local rarity = Config.RARITIES[4]
+        if key == "MysteryEgg" then rarity = select(1, rarityFor(player)) end
+        local mutation = mutationFor()
+        local id = HttpService:GenerateGUID(false)
+        local record = { Id = id, Rarity = rarity.Name, Mutation = mutation.Name, Income = rarity.Income * mutation.Multiplier }
+        profile.Slimes[id] = record
+        profile.Slimedex[rarity.Name .. ":" .. mutation.Name] = true
+        local base = baseFor(player)
+        local pad = base and freePad(base, profile)
+        if pad then placeOwnedSlime(player, record, pad) end
+        if key == "StarterPack" then
+            profile.StarterPack.Purchased = true
+            profile.Boosts.DoubleCashUntil = now() + 1800
+            profile.Cosmetics.starter_crown = true
+        end
+        recalcIncome(player)
+    else
+        return Enum.ProductPurchaseDecision.NotProcessedYet
+    end
+    Data.recordReceipt(profile, purchaseId)
+    updateStats(player)
+    local saved = Data.save(player, false)
+    if not saved then return Enum.ProductPurchaseDecision.NotProcessedYet end
+    return Enum.ProductPurchaseDecision.PurchaseGranted
+end
+
 task.spawn(function()
     while true do
         task.wait(1)
@@ -609,12 +698,17 @@ task.spawn(function()
                     for _, slime in pairs(profile.Slimes) do baseIncome += math.max(0, slime.Income or 0) end
                     local incomeMultiplier = baseIncome > 0 and income / baseIncome or 1
                     for _, slime in pairs(runtimeSlimes[player] or {}) do
-                        if slime.Pile then
-                            local amount = (slime.Pile:GetAttribute("Amount") or 0) + math.max(0, slime.Income or 0) * incomeMultiplier
+                        local earned = math.floor(math.max(0, slime.Income or 0) * incomeMultiplier)
+                        if profile.Passes.AutoCollect then
+                            profile.Cash += earned
+                            profile.Stats.TotalCashEarned += earned
+                        elseif slime.Pile then
+                            local amount = (slime.Pile:GetAttribute("Amount") or 0) + earned
                             slime.Pile:SetAttribute("Amount", amount)
                             if slime.PileText then slime.PileText.Text = "$" .. formatNumber(amount) end
                         end
                     end
+                    if profile.Passes.AutoCollect then updateStats(player) end
                 end
                 if not profile._lastRecalc or os.clock() - profile._lastRecalc > 10 then
                     profile._lastRecalc = os.clock()
