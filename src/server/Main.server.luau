@@ -228,12 +228,14 @@ local function attachStealPrompt(model, slimeId)
     prompt.Parent = model.PrimaryPart
     prompt.Triggered:Connect(function(thief)
         local slime = slimeById[slimeId]
-        if not slime or slime.Owner == thief or slime.State ~= "Placed" then return end
+        if not slime or slime.Owner == thief or slime.State ~= "Placed" or not model.PrimaryPart then return end
+        local thiefRoot = thief.Character and thief.Character:FindFirstChild("HumanoidRootPart")
+        if not thiefRoot or (thiefRoot.Position - model.PrimaryPart.Position).Magnitude > 10 then return end
         local owner, ownerBase = slime.Owner, baseFor(slime.Owner)
         local profile = Data.get(thief)
         local ownerProfile = Data.get(owner)
         if not profile or not ownerProfile or not ownerBase then return end
-        if now() - (profile.Stats.FirstJoin or now()) < Config.STEAL.PROTECTION_SECONDS then return end
+        if now() - (ownerProfile.Stats.FirstJoin or now()) < Config.STEAL.PROTECTION_SECONDS then return end
         if ownerBase.LockedUntil > now() then return end
         local rarityIndex = 1
         for i, rarity in ipairs(Config.RARITIES) do if rarity.Name == slime.Rarity then rarityIndex = i end end
@@ -243,7 +245,7 @@ local function attachStealPrompt(model, slimeId)
         if not thiefBase then return end
         slime.State = "Carried"
         slimeById[slimeId] = slime
-        local thiefRoot = thief.Character and thief.Character:FindFirstChild("HumanoidRootPart")
+        thiefRoot = thief.Character and thief.Character:FindFirstChild("HumanoidRootPart")
         if not thiefRoot then slime.State = "Placed" return end
         model.Parent = workspace
         model:PivotTo(thiefRoot.CFrame * CFrame.new(0, 4, -3))
@@ -287,7 +289,9 @@ end
 
 local function buyBeltSlime(player, model, rarity, mutation)
     local profile, base = Data.get(player), baseFor(player)
-    if not profile or not base or model:GetAttribute("Sold") then return end
+    if not profile or not base or model:GetAttribute("Sold") or not model.PrimaryPart then return end
+    local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+    if not root or (root.Position - model.PrimaryPart.Position).Magnitude > 12 then return end
     local pad = freePad(base, profile)
     if not pad or profile.Cash < rarity.Cost then return end
     profile.Cash -= rarity.Cost
@@ -459,7 +463,10 @@ local function onPlayerAdded(player)
     local offline = math.clamp(now() - lastSeen, 0, Config.OFFLINE.MAX_SECONDS)
     local offlineIncome = 0
     for _, slime in pairs(profile.Slimes) do offlineIncome += (slime.Income or 0) end
-    local earned = math.floor(offlineIncome * offline * Config.OFFLINE.RATE)
+    local offlineMultiplier = 1 + (profile.Rebirths or 0) * Config.REBIRTH.INCOME_BONUS
+    if profile.Passes.DoubleCash then offlineMultiplier *= 2 end
+    if profile.Passes.VIP then offlineMultiplier *= 1.15 end
+    local earned = math.floor(offlineIncome * offline * Config.OFFLINE.RATE * offlineMultiplier)
     if profile.Boosts.DoubleOfflineNext then earned *= 2 profile.Boosts.DoubleOfflineNext = false end
     profile.Cash += earned
     profile.Stats.LastSeen = now()
