@@ -24,6 +24,7 @@ function Rounds.new(options)
 		resultReason = nil,
 		running = false,
 		publishedTime = nil,
+		mutation = nil,
 	}
 
 	local function onStart(callback)
@@ -37,6 +38,9 @@ function Rounds.new(options)
 	self.OnEnd = onStart(options.OnEnd)
 	self.OnIntermission = onStart(options.OnIntermission)
 	self.OnSpectate = onStart(options.OnSpectate)
+	self.SetMutation = options.SetMutation or function()
+		return
+	end
 	self.GetHeight = options.GetHeight or function()
 		return 0
 	end
@@ -52,7 +56,7 @@ function Rounds.new(options)
 	local function publishState()
 		self.World:SetAttribute("State", self.state)
 		self.World:SetAttribute("TimeLeft", math.max(0, math.ceil(self.timeLeft)))
-		self.World:SetAttribute("Mutation", "Normal")
+		self.World:SetAttribute("Mutation", self.mutation or "Normal")
 		self.World:SetAttribute("RoundNumber", self.roundNumber)
 		self.World:SetAttribute("Winner", self.winner and self.winner.Name or "")
 		self.World:SetAttribute("ResultText", self.World:GetAttribute("ResultText") or "")
@@ -143,6 +147,11 @@ function Rounds.new(options)
 		return self.state
 	end
 
+	function self:setMutation(name)
+		self.mutation = name
+		self.World:SetAttribute("Mutation", name)
+	end
+
 	function self:_bindPlayer(player)
 		if not player or self.boundPlayers[player.UserId] then
 			return
@@ -157,6 +166,7 @@ function Rounds.new(options)
 		self.topPlayer = nil
 		self.winner = nil
 		self.resultReason = nil
+		self.mutation = nil
 		self.World:SetAttribute("Winner", "")
 		self.World:SetAttribute("ResultText", "")
 		setState("Starting")
@@ -169,6 +179,7 @@ function Rounds.new(options)
 			return
 		end
 
+		self.mutation = nil
 		self.participants = {}
 		self.participantOrder = {}
 		self.alive = {}
@@ -245,6 +256,7 @@ function Rounds.new(options)
 		self.topPlayer = nil
 		self.winner = nil
 		self.resultReason = nil
+		self.mutation = nil
 		self.World:SetAttribute("Winner", "")
 		self.World:SetAttribute("ResultText", "")
 		setState("Intermission")

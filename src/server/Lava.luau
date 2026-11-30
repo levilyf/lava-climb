@@ -42,11 +42,12 @@ function Lava.create(parent, bounds)
 	return lava
 end
 
-function Lava.start(lava, targetY, isActive)
+function Lava.start(lava, targetY, isActive, speedMultiplier)
 	task.spawn(function()
 		local lavaY = Config.Lava.StartY
 		local elapsed = 0
 		local lastTick = tick()
+		local multiplier = speedMultiplier or 1
 
 		while isActive() and lava.Parent do
 			local now = tick()
@@ -55,7 +56,7 @@ function Lava.start(lava, targetY, isActive)
 			elapsed = elapsed + delta
 
 			local rampSteps = math.floor(elapsed / Config.Lava.RampInterval)
-			local speed = Config.Lava.Speed * (Config.Lava.Ramp ^ rampSteps)
+			local speed = Config.Lava.Speed * (Config.Lava.Ramp ^ rampSteps) * multiplier
 			local totalHeight = math.max(1, targetY - Config.Lava.StartY)
 			local progress = math.clamp((lavaY - Config.Lava.StartY) / totalHeight, 0, 1)
 			if progress >= Config.Lava.SlowAt then

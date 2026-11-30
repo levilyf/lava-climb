@@ -5,8 +5,10 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local Mutations = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Mutations"))
 local Data = require(script.Parent:WaitForChild("Data"))
 local Lava = require(script.Parent:WaitForChild("Lava"))
+local MutationEffects = require(script.Parent:WaitForChild("MutationEffects"))
 local RoundsModule = require(script.Parent:WaitForChild("Rounds"))
 local Tower = require(script.Parent:WaitForChild("Tower"))
 
@@ -133,6 +135,10 @@ local function beginRound(participants, roundNumber)
 	currentTower = Tower.build()
 	currentLava = Lava.create(currentTower.Map, currentTower.Bounds)
 
+	local picked = Mutations.pick(Random.new(), 1)
+	local mutationName = picked[1] or "Normal"
+	rounds:setMutation(mutationName)
+
 	currentTower.Finish.Touched:Connect(function(hit)
 		local player = playerFromHit(hit)
 		if player then
@@ -142,7 +148,7 @@ local function beginRound(participants, roundNumber)
 
 	Lava.start(currentLava, currentTower.TopY, function()
 		return rounds:getState() == "InRound"
-	end)
+	end, MutationEffects.lavaMultiplierFor(mutationName))
 
 	for index = 1, #participants do
 		local player = participants[index]
@@ -152,12 +158,16 @@ local function beginRound(participants, roundNumber)
 		end
 	end
 
+	MutationEffects.apply(mutationName)
+
 	print("[Rounds] Round " .. roundNumber .. " started")
 end
 
 local function endRound(result)
 	local winnerName = result.Winner and result.Winner.Name or "nobody"
 	print("[Rounds] Round ended: " .. winnerName .. " (" .. result.Reason .. ")")
+
+	MutationEffects.cleanup()
 
 	local participants = result.Participants or {}
 	for index = 1, #participants do

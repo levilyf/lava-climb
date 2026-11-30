@@ -37,4 +37,10 @@ return {
 		RoundDuration = 150,
 		EndedDuration = 8,
 	},
+	Mutation = {
+		LowGravity = 90,
+		SpeedBoostWalkSpeed = 22,
+		DarkClockTime = 2,
+		FastLavaMultiplier = 1.6,
+	},
 }
