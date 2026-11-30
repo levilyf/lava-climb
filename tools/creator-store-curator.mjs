@@ -2,21 +2,16 @@
 /**
  * Slime Smash Creator Store curator.
  *
- * Searches Roblox's official Creator Store API for free, verified-creator
- * assets. It produces a review manifest only; it never inserts assets into
- * a live game or executes model scripts.
- *
- * Usage:
- *   node tools/creator-store-curator.mjs
- *   node tools/creator-store-curator.mjs --limit 12
- *   ROBLOX_API_KEY=... node tools/creator-store-curator.mjs
+ * Uses the documented GET search endpoint. Results are discovery candidates,
+ * never auto-imported. A result is not considered safe until its model
+ * hierarchy and scripts have been inspected in Studio.
  */
 import fs from "node:fs/promises";
 import path from "node:path";
 
 const API = "https://apis.roblox.com/toolbox-service/v2/assets:search";
 const OUTPUT = path.resolve("assets/creator-store-candidates.json");
-const LIMIT = Math.max(5, Math.min(30, Number(arg("--limit") ?? 20)));
+const LIMIT = Math.max(5, Math.min(100, Number(arg("--limit") ?? 30)));
 const API_KEY = process.env.ROBLOX_API_KEY || "";
 
 function arg(name) {
@@ -30,7 +25,6 @@ const searches = [
   ["environment", "low poly flower bush"],
   ["environment", "low poly rock cliff"],
   ["environment", "floating island fantasy"],
-  ["environment", "low poly grass terrain"],
   ["architecture", "fantasy village building"],
   ["architecture", "cartoon fantasy house"],
   ["architecture", "stylized bridge"],
@@ -47,83 +41,95 @@ const searches = [
   ["effects", "cartoon coin pile"]
 ];
 
-function firstString(...values) {
-  return values.find(v => typeof v === "string" && v.trim()) || "";
+function moneyValue(product) {
+  const money = product?.purchasePrice;
+  if (!money) return null;
+  const decimal = money.amount ?? money;
+  if (typeof decimal === "number") return decimal;
+  if (decimal.significand != null) {
+    return Number(decimal.significand) * (10 ** Number(decimal.exponent ?? 0));
+  }
+  return null;
 }
 
 function normalize(raw, category, query) {
   const asset = raw?.asset ?? raw;
-  const id = asset?.id ?? asset?.assetId ?? raw?.id;
+  const id = asset?.id ?? raw?.id;
   if (id == null) return null;
-  const creator = asset.creator ?? raw.creator ?? {};
-  const price = asset.price ?? raw.price ?? 0;
+  const creator = raw?.creator ?? asset?.creator ?? {};
+  const product = raw?.creatorStoreProduct ?? asset?.creatorStoreProduct ?? {};
   return {
     id: String(id),
-    name: firstString(asset.name, raw.name, asset.title, raw.title),
-    description: firstString(asset.description, raw.description),
-    creatorName: firstString(creator.name, creator.creatorName, asset.creatorName, raw.creatorName),
-    creatorId: creator.id ?? creator.creatorId ?? asset.creatorId ?? raw.creatorId ?? null,
-    creatorVerified: creator.hasVerifiedBadge ?? creator.isVerified ?? asset.creatorVerified ?? raw.creatorVerified ?? null,
-    price,
-    assetType: firstString(asset.assetType, asset.type, raw.assetType, raw.type),
+    name: asset?.name ?? raw?.name ?? "",
+    description: asset?.description ?? raw?.description ?? "",
+    creatorName: creator?.name ?? creator?.creatorName ?? "",
+    creatorId: creator?.id ?? creator?.creatorId ?? null,
+    creatorVerified: creator?.hasVerifiedBadge ?? creator?.isVerified ?? null,
+    price: moneyValue(product),
+    purchasable: product?.purchasable ?? null,
+    assetTypeId: asset?.assetTypeId ?? null,
     category,
     matchedQuery: query,
-    favoriteCount: asset.favoriteCount ?? raw.favoriteCount ?? null,
-    ratings: asset.ratings ?? raw.ratings ?? null,
     detailUrl: `https://create.roblox.com/store/asset/${id}`,
-    modelUrl: `https://www.roblox.com/library/${id}`
+    modelUrl: `https://www.roblox.com/library/${id}`,
+    reviewStatus: "UNREVIEWED - inspect hierarchy and every script in Studio"
   };
 }
 
 async function search(category, query) {
-  const body = {
+  const params = new URLSearchParams({
     searchCategoryType: "Model",
     query,
-    maxPageSize: LIMIT,
-    pageNumber: 0,
+    maxPageSize: String(LIMIT),
+    pageNumber: "0",
     searchView: "Full",
-    includeOnlyVerifiedCreators: true,
-    minPriceCents: 0,
-    maxPriceCents: 0
-  };
-  const headers = { "content-type": "application/json", accept: "application/json" };
+    includeOnlyVerifiedCreators: "true",
+    minPriceCents: "0",
+    maxPriceCents: "0"
+  });
+  const headers = { accept: "application/json" };
   if (API_KEY) headers["x-api-key"] = API_KEY;
-  const response = await fetch(API, { method: "POST", headers, body: JSON.stringify(body) });
+  const response = await fetch(`${API}?${params}`, { headers });
+  const body = await response.text();
   if (!response.ok) {
-    const detail = (await response.text()).slice(0, 500);
-    throw new Error(`Creator Store search failed (${response.status}) for "${query}": ${detail}`);
+    throw new Error(`Creator Store search failed (${response.status}) for "${query}": ${body.slice(0, 500)}`);
   }
-  const data = await response.json();
-  const items = data.creatorStoreAssets ?? data.assets ?? data.results ?? [];
+  let data;
+  try { data = JSON.parse(body); }
+  catch { throw new Error(`Non-JSON Creator Store response for "${query}": ${body.slice(0, 300)}`); }
+  const items = data.creatorStoreAssets ?? [];
+  if (!Array.isArray(items)) throw new Error(`Unexpected response shape for "${query}"`);
   return items.map(item => normalize(item, category, query)).filter(Boolean);
 }
 
 const all = [];
+const failures = [];
 for (const [category, query] of searches) {
   try {
     const results = await search(category, query);
     all.push(...results);
     console.log(`✓ ${query}: ${results.length}`);
   } catch (error) {
+    failures.push({ query, error: error.message });
     console.warn(`! ${query}: ${error.message}`);
   }
-  await new Promise(resolve => setTimeout(resolve, 180));
+  await new Promise(resolve => setTimeout(resolve, 220));
 }
 
 const unique = new Map();
 for (const item of all) {
-  const existing = unique.get(item.id);
-  if (!existing) unique.set(item.id, item);
-  else existing.alsoMatched = [...new Set([...(existing.alsoMatched ?? []), item.matchedQuery])];
+  const previous = unique.get(item.id);
+  if (!previous) unique.set(item.id, item);
+  else previous.alsoMatched = [...new Set([...(previous.alsoMatched ?? []), item.matchedQuery])];
 }
-const candidates = [...unique.values()].filter(item => {
-  const free = item.price === 0 || item.price === "0" || item.price == null;
-  return free && item.name;
-}).sort((a, b) => (Number(b.favoriteCount) || 0) - (Number(a.favoriteCount) || 0));
+const candidates = [...unique.values()].filter(item =>
+  item.name && item.price === 0 && item.creatorVerified === true
+);
 
 const output = {
   generatedAt: new Date().toISOString(),
-  source: "Roblox Creator Store official Toolbox Service API",
+  source: "Roblox Creator Store official Toolbox Service GET search endpoint",
+  apiKeyConfigured: Boolean(API_KEY),
   policy: {
     freeOnly: true,
     verifiedCreatorsOnly: true,
@@ -132,13 +138,14 @@ const output = {
     reviewRequired: true
   },
   searchCount: searches.length,
+  successfulSearchCount: searches.length - failures.length,
+  failureCount: failures.length,
   candidateCount: candidates.length,
-  candidates
+  candidates,
+  failures
 };
 
 await fs.mkdir(path.dirname(OUTPUT), { recursive: true });
 await fs.writeFile(OUTPUT, JSON.stringify(output, null, 2) + "\n");
-console.log(`\nSaved ${candidates.length} unique candidates to ${OUTPUT}`);
-if (!candidates.length) {
-  console.log("No results were returned. Check API access/schema and rerun; no assets were imported.");
-}
+console.log(`\nSaved ${candidates.length} free, verified candidates to ${OUTPUT}`);
+if (failures.length) process.exitCode = 1;
