@@ -181,7 +181,7 @@ function Builder.Build()
  for i=1,C.WORLD.BASE_COUNT do
   local angle=(i-1)*math.pi*2/C.WORLD.BASE_COUNT
   local direction=Vector3.new(math.cos(angle),0,math.sin(angle))
-  local center=direction*C.WORLD.BASE_RADIUS+Vector3.new(0,5,0)
+  local center=direction*C.WORLD.BASE_RADIUS+Vector3.new(0,7.5,0)
   local model=Instance.new("Model");model.Name="Base"..i;model.Parent=world
   local color=baseColors[(i-1)%#baseColors+1]
   part(model,"PlotFoundation",Vector3.new(48,2,40),CFrame.new(center+Vector3.new(0,-1,0)),C.PALETTE.DARK,Enum.Material.Slate)
@@ -207,7 +207,7 @@ function Builder.Build()
   local pads=Instance.new("Folder");pads.Name="Pads";pads.Parent=model
   for n=1,C.SLIMES.MAX_PADS do
    local row=math.floor((n-1)/6);local col=(n-1)%6
-   local pos=center+Vector3.new((col-2.5)*5.5,2.1,(row-1)*6-3)
+   local pos=center+Vector3.new((col-2.5)*5.5,1.65,(row-1)*6-3)
    local pad=disc(pads,"Pad"..n,4.5,.7,pos,C.PALETTE.WHITE,Enum.Material.SmoothPlastic)
    pad:SetAttribute("PadIndex",n)
    pad.Transparency=n<=C.SLIMES.START_PADS and .12 or .72
@@ -230,20 +230,22 @@ function Builder.Build()
    disc(m,"IslandRim",80,2,z.Position+Vector3.new(0,-1,0),C.PALETTE.DARK,Enum.Material.Slate)
   end
   buildZoneDecor(m,z)
-  local egg=disc(m,"PersonalEggSpawn",12,1.2,z.Position+Vector3.new(0,9,0),z.Accent,Enum.Material.Neon)
+  local surfaceY=(z.Id==1) and 9 or (z.Position.Y+9)
+  local surfaceOffset=surfaceY-z.Position.Y
+  local egg=disc(m,"PersonalEggSpawn",12,1.2,Vector3.new(z.Position.X,surfaceY,z.Position.Z),z.Accent,Enum.Material.Neon)
   egg.Transparency=.35
-  local gate=part(m,"ZoneGate",Vector3.new(20,13,2),CFrame.new(z.Position+Vector3.new(0,14,35)),C.PALETTE.DARK,Enum.Material.SmoothPlastic)
+  local gate=part(m,"ZoneGate",Vector3.new(20,13,2),CFrame.new(z.Position+Vector3.new(0,surfaceOffset+6,35)),C.PALETTE.DARK,Enum.Material.SmoothPlastic)
   gate:SetAttribute("ZoneId",z.Id)
-  sign(m,z.Name.."\n"..z.EggName,CFrame.new(z.Position+Vector3.new(0,23,39)),z.Accent,19,5)
+  sign(m,z.Name.."\n"..z.EggName,CFrame.new(z.Position+Vector3.new(0,surfaceOffset+15,39)),z.Accent,19,5)
   local climb=Instance.new("Folder");climb.Name="JellyClimb";climb.Parent=m
   for step=1,5 do
-   local pos=z.Position+Vector3.new(step%2==0 and 17 or -17,10+step*2,18-step*8)
+   local pos=z.Position+Vector3.new(step%2==0 and 17 or -17,surfaceOffset+1+step*2,18-step*8)
    local ledge=part(climb,"Ledge"..step,Vector3.new(14,2,10),CFrame.new(pos),z.Accent,Enum.Material.SmoothPlastic)
    if step==2 or step==4 then ledge:SetAttribute("Bounce",true) end
   end
-  local checkpoint=disc(m,"Checkpoint",8,1.2,z.Position+Vector3.new(0,9,-32),C.PALETTE.LEMON,Enum.Material.Neon)
+  local checkpoint=disc(m,"Checkpoint",8,1.2,Vector3.new(z.Position.X,surfaceY,z.Position.Z-32),C.PALETTE.LEMON,Enum.Material.Neon)
   checkpoint:SetAttribute("ZoneId",z.Id)
-  local nest=disc(m,"GuardedNest",13,1.5,z.Position+Vector3.new(24,9,0),C.PALETTE.PINK,Enum.Material.Neon)
+  local nest=disc(m,"GuardedNest",13,1.5,Vector3.new(z.Position.X+24,surfaceY,z.Position.Z),C.PALETTE.PINK,Enum.Material.Neon)
   nest:SetAttribute("ZoneId",z.Id)
   zones[z.Id]={Model=m,EggSpawn=egg,Gate=gate,Checkpoint=checkpoint,Nest=nest}
  end
@@ -252,13 +254,17 @@ function Builder.Build()
  for zoneIndex=1,#C.ZONES-1 do
   local from=C.ZONES[zoneIndex].Position
   local to=C.ZONES[zoneIndex+1].Position
+  local fromTop=(zoneIndex==1) and 8 or (from.Y+8)
+  local toTop=to.Y+8
   for step=1,8 do
    local alpha=step/9
    local offset=(step%2==0 and 9 or -9)
-   local pos=from:Lerp(to,alpha)+Vector3.new(offset,math.sin(alpha*math.pi)*7,0)
-   local bridge=disc(world,"JellyBridge_"..zoneIndex.."_"..step,16,2,pos+Vector3.new(0,8,0),C.ZONES[zoneIndex+1].Color,Enum.Material.SmoothPlastic)
+   local horizontal=from:Lerp(to,alpha)
+   local bridgeY=fromTop+(toTop-fromTop)*alpha+1.2+math.sin(alpha*math.pi)*1.5
+   local pos=Vector3.new(horizontal.X+offset,bridgeY,horizontal.Z)
+   local bridge=disc(world,"JellyBridge_"..zoneIndex.."_"..step,16,2,pos,C.ZONES[zoneIndex+1].Color,Enum.Material.SmoothPlastic)
    if step==3 or step==6 then
-    local bounce=disc(world,"BouncePad_"..zoneIndex.."_"..step,9,1.2,pos+Vector3.new(0,9.7,0),C.PALETTE.LEMON,Enum.Material.Neon)
+    local bounce=disc(world,"BouncePad_"..zoneIndex.."_"..step,9,1.2,pos+Vector3.new(0,1.5,0),C.PALETTE.LEMON,Enum.Material.Neon)
     bounce:SetAttribute("BouncePad",true)
    end
   end
