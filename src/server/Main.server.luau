@@ -62,7 +62,7 @@ local function statsFor(player, profile)
     local cash = folder:FindFirstChild("Cash") or makeValue(folder, "IntValue", "Cash", 0)
     local gems = folder:FindFirstChild("Gems") or makeValue(folder, "IntValue", "Gems", 0)
     cash.Value, gems.Value = profile.Cash, profile.Gems
-    player:SetAttribute("IncomePerSecond", 0)
+    if player:GetAttribute("IncomePerSecond") == nil then player:SetAttribute("IncomePerSecond", 0) end
     player:SetAttribute("Rebirths", profile.Rebirths)
 end
 
@@ -536,6 +536,12 @@ end
 
 Players.PlayerAdded:Connect(onPlayerAdded)
 Players.PlayerRemoving:Connect(function(player)
+    for thief, state in pairs(stealState) do
+        if state.Owner == player then
+            if state.Weld then state.Weld:Destroy() end
+            stealState[thief] = nil
+        end
+    end
     local carrying = stealState[player]
     if carrying then
         if carrying.Weld then carrying.Weld:Destroy() end
