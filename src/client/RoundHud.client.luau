@@ -1,173 +1,173 @@
 -- StarterPlayerScripts.RoundHud
--- Mobile-first round timer, mutation, and result banners.
+-- Mobile-first Slime Heist HUD and touch controls.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
-local Workspace = game:GetService("Workspace")
-
-local Mutations = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Mutations"))
 
 local player = Players.LocalPlayer
-local playerGui = player:WaitForChild("PlayerGui")
+local remotes = ReplicatedStorage:WaitForChild("SlimeHeistRemotes")
+local action = remotes:WaitForChild("Action")
+local stateRemote = remotes:WaitForChild("State")
 local gui = Instance.new("ScreenGui")
-gui.Name = "RoundHud"
+gui.Name = "SlimeHeistHUD"
 gui.ResetOnSpawn = false
-gui.Parent = playerGui
+gui.IgnoreGuiInset = false
+gui.DisplayOrder = 20
+gui.Parent = player:WaitForChild("PlayerGui")
 
-local label = Instance.new("TextLabel")
-label.Name = "RoundInfo"
-label.AnchorPoint = Vector2.new(0.5, 0)
-label.Position = UDim2.new(0.5, 0, 0, 12)
-label.Size = UDim2.new(0.82, 0, 0, 56)
-label.BackgroundColor3 = Color3.fromRGB(20, 24, 38)
-label.BackgroundTransparency = 0.15
-label.BorderSizePixel = 0
-label.Font = Enum.Font.GothamBold
-label.TextColor3 = Color3.fromRGB(255, 255, 255)
-label.TextScaled = true
-label.TextWrapped = true
-label.Parent = gui
+local scale = Instance.new("UIScale")
+scale.Scale = math.clamp(workspace.CurrentCamera.ViewportSize.X / 430, 0.82, 1.12)
+scale.Parent = gui
 
-local corner = Instance.new("UICorner")
-corner.CornerRadius = UDim.new(0, 12)
-corner.Parent = label
-
-local constraint = Instance.new("UITextSizeConstraint")
-constraint.MinTextSize = 14
-constraint.MaxTextSize = 24
-constraint.Parent = label
-
-local coinLabel = Instance.new("TextLabel")
-coinLabel.Name = "Coins"
-coinLabel.AnchorPoint = Vector2.new(0, 0)
-coinLabel.Position = UDim2.new(0, 10, 0, 74)
-coinLabel.Size = UDim2.new(0, 116, 0, 32)
-coinLabel.BackgroundColor3 = Color3.fromRGB(20, 24, 38)
-coinLabel.BackgroundTransparency = 0.15
-coinLabel.BorderSizePixel = 0
-coinLabel.Font = Enum.Font.GothamBold
-coinLabel.TextColor3 = Color3.fromRGB(255, 215, 90)
-coinLabel.Text = "Coins 0"
-coinLabel.TextSize = 18
-coinLabel.Parent = gui
-
-local coinCorner = Instance.new("UICorner")
-coinCorner.CornerRadius = UDim.new(0, 12)
-coinCorner.Parent = coinLabel
-
-local banner = Instance.new("TextLabel")
-banner.Name = "MutationBanner"
-banner.AnchorPoint = Vector2.new(0.5, 0.5)
-banner.Position = UDim2.new(0.5, 0, 0.42, 0)
-banner.Size = UDim2.new(0.86, 0, 0, 92)
-banner.BackgroundColor3 = Color3.fromRGB(120, 50, 200)
-banner.BackgroundTransparency = 1
-banner.BorderSizePixel = 0
-banner.Font = Enum.Font.GothamBold
-banner.TextColor3 = Color3.fromRGB(255, 255, 255)
-banner.TextScaled = true
-banner.TextWrapped = true
-banner.TextTransparency = 1
-banner.Text = ""
-banner.Parent = gui
-
-local bannerCorner = Instance.new("UICorner")
-bannerCorner.CornerRadius = UDim.new(0, 14)
-bannerCorner.Parent = banner
-
-local bannerConstraint = Instance.new("UITextSizeConstraint")
-bannerConstraint.MinTextSize = 16
-bannerConstraint.MaxTextSize = 34
-bannerConstraint.Parent = banner
-
-local function updateRound()
-	local state = Workspace:GetAttribute("State") or "Intermission"
-	local timeLeft = Workspace:GetAttribute("TimeLeft") or 0
-	local roundNumber = Workspace:GetAttribute("RoundNumber") or 0
-	local mutation = Workspace:GetAttribute("Mutation") or "Normal"
-	local result = Workspace:GetAttribute("ResultText") or ""
-
-	if state == "Ended" then
-		label.Text = `{result}\nNext round in {timeLeft}s`
-	elseif state == "Intermission" then
-		label.Text = `Next tower in {timeLeft}s`
-	elseif state == "Starting" then
-		label.Text = `Round {roundNumber} starts in {timeLeft}s`
-	else
-		label.Text = `Round {roundNumber}  •  {mutation}\nLava rising: {timeLeft}s`
-	end
+local function corner(parent, radius)
+    local c = Instance.new("UICorner")
+    c.CornerRadius = UDim.new(0, radius or 14)
+    c.Parent = parent
 end
 
-local coinBound = false
-
-local function updateCoins()
-	local stats = player:FindFirstChild("leaderstats")
-	local coins = stats and stats:FindFirstChild("Coins")
-	coinLabel.Text = "Coins " .. (coins and coins.Value or 0)
+local function label(parent, text, size, position, color, fontSize)
+    local item = Instance.new("TextLabel")
+    item.BackgroundTransparency = 1
+    item.Size = size
+    item.Position = position
+    item.Text = text
+    item.TextColor3 = color or Color3.fromRGB(43, 45, 66)
+    item.Font = Enum.Font.FredokaOne
+    item.TextSize = fontSize or 18
+    item.TextScaled = false
+    item.TextXAlignment = Enum.TextXAlignment.Left
+    item.Parent = parent
+    return item
 end
 
-local function bindCoins()
-	if coinBound then
-		return
-	end
-	local stats = player:FindFirstChild("leaderstats")
-	if not stats then
-		return
-	end
-	local coins = stats:FindFirstChild("Coins")
-	if not coins then
-		return
-	end
-	coinBound = true
-	coins:GetPropertyChangedSignal("Value"):Connect(updateCoins)
-	updateCoins()
+local function button(parent, text, size, position, color)
+    local item = Instance.new("TextButton")
+    item.Size = size
+    item.Position = position
+    item.BackgroundColor3 = color
+    item.BorderSizePixel = 0
+    item.Text = text
+    item.TextColor3 = Color3.fromRGB(43, 45, 66)
+    item.Font = Enum.Font.FredokaOne
+    item.TextSize = 17
+    item.AutoButtonColor = true
+    item.Parent = parent
+    corner(item, 13)
+    item.Activated:Connect(function()
+        TweenService:Create(item, TweenInfo.new(0.08), {Size = size - UDim2.fromOffset(4, 3)}):Play()
+        task.delay(0.09, function()
+            if item.Parent then TweenService:Create(item, TweenInfo.new(0.12), {Size = size}):Play() end
+        end)
+    end)
+    return item
 end
 
-player.ChildAdded:Connect(function(child)
-	if child.Name == "leaderstats" then
-		child.ChildAdded:Connect(bindCoins)
-		bindCoins()
-	end
+local top = Instance.new("Frame")
+top.Size = UDim2.new(1, -20, 0, 78)
+top.Position = UDim2.fromOffset(10, 8)
+top.BackgroundColor3 = Color3.fromRGB(43, 45, 66)
+top.BackgroundTransparency = 0.05
+top.BorderSizePixel = 0
+top.Parent = gui
+corner(top, 18)
+
+local cash = label(top, "💵 0", UDim2.new(0.48, -8, 0, 30), UDim2.fromOffset(14, 8), Color3.fromRGB(255, 226, 122), 22)
+local gems = label(top, "◆ 0", UDim2.new(0.48, -8, 0, 25), UDim2.fromOffset(14, 43), Color3.fromRGB(142, 201, 255), 17)
+local income = label(top, "+0 / sec", UDim2.new(0.48, -8, 0, 28), UDim2.new(0.52, 0, 0, 12), Color3.fromRGB(123, 224, 195), 18)
+local rebirth = label(top, "Rebirth 0 / 1M", UDim2.new(0.48, -8, 0, 24), UDim2.new(0.52, 0, 0, 43), Color3.fromRGB(255, 255, 255), 15)
+
+local menu = Instance.new("Frame")
+menu.BackgroundTransparency = 1
+menu.Size = UDim2.new(1, -20, 0, 54)
+menu.Position = UDim2.new(0, 10, 1, -64)
+menu.Parent = gui
+
+local buttons = {
+    {"SHOP", Color3.fromRGB(255, 143, 177), "Shop"},
+    {"DAILY", Color3.fromRGB(255, 226, 122), "Daily"},
+    {"QUESTS", Color3.fromRGB(142, 201, 255), "Quests"},
+    {"DEX", Color3.fromRGB(167, 139, 250), "Dex"},
+}
+local panels = {}
+local function openPanel(name, titleText, bodyText)
+    local panel = panels[name]
+    if panel then panel.Visible = not panel.Visible return end
+    panel = Instance.new("Frame")
+    panel.Name = name
+    panel.AnchorPoint = Vector2.new(0.5, 0.5)
+    panel.Position = UDim2.fromScale(0.5, 0.5)
+    panel.Size = UDim2.new(0.9, 0, 0.58, 0)
+    panel.BackgroundColor3 = Color3.fromRGB(43, 45, 66)
+    panel.BorderSizePixel = 0
+    panel.Parent = gui
+    corner(panel, 20)
+    local title = label(panel, titleText, UDim2.new(1, -70, 0, 40), UDim2.fromOffset(16, 12), Color3.fromRGB(255, 226, 122), 24)
+    local close = button(panel, "✕", UDim2.fromOffset(42, 38), UDim2.new(1, -54, 0, 10), Color3.fromRGB(255, 143, 177))
+    close.Activated:Connect(function() panel.Visible = false end)
+    local body = label(panel, bodyText, UDim2.new(1, -32, 1, -112), UDim2.fromOffset(16, 60), Color3.fromRGB(255, 255, 255), 17)
+    body.TextWrapped = true
+    body.TextYAlignment = Enum.TextYAlignment.Top
+    panels[name] = panel
+    return panel
+end
+
+for i, info in ipairs(buttons) do
+    local b = button(menu, info[1], UDim2.new(0.24, -4, 1, 0), UDim2.new((i - 1) * 0.25, 0, 0, 0), info[2])
+    b.Activated:Connect(function()
+        if info[3] == "Daily" then
+            openPanel("Daily", "DAILY REWARD", "Claim your 7-day streak reward.\nA grace day protects one missed login each week.\n\nDay 1: Cash\nDay 2: Luck Potion\nDay 3: Gems\nDay 4: Cash\nDay 5: Rare Egg\nDay 6: Gems\nDay 7: Epic Egg")
+            local claim = button(panels.Daily, "CLAIM REWARD", UDim2.new(1, -32, 0, 48), UDim2.new(0, 16, 1, -60), Color3.fromRGB(123, 224, 195))
+            claim.Activated:Connect(function() action:FireServer("ClaimDaily") claim.Text = "CLAIMED" claim.Active = false end)
+        elseif info[3] == "Shop" then
+            openPanel("Shop", "SLIME SHOP", "Slimes appear on the centre conveyor every 4 seconds.\nTap a slime's prompt to buy it.\n\nCosmetics, game passes and Robux products are being connected after Creator Hub IDs are added.")
+        elseif info[3] == "Quests" then
+            openPanel("Quests", "DAILY QUESTS", "Daily quests reset at 00:00 UTC.\nBuy slimes, collect Cash, steal or defend, play, and own Rare+ slimes.\nQuest tracking and the chest reward are not active yet.")
+        else
+            openPanel("Dex", "SLIMEDEX", "Discover every slime and mutation.\nNormal, Golden, Diamond and Rainbow variants are recorded when you buy a slime.\nCollection rewards unlock at 10%, 25%, 50% and 100%.")
+        end
+    end)
+end
+
+local lock = button(gui, "🔒 LOCK", UDim2.fromOffset(104, 42), UDim2.new(1, -114, 0, 98), Color3.fromRGB(167, 139, 250))
+lock.Activated:Connect(function() action:FireServer("BaseLock") end)
+local rebirthButton = button(gui, "REBIRTH", UDim2.fromOffset(104, 42), UDim2.new(1, -114, 0, 146), Color3.fromRGB(255, 226, 122))
+rebirthButton.Activated:Connect(function() action:FireServer("Rebirth") end)
+local padsButton = button(gui, "+ PAD", UDim2.fromOffset(104, 42), UDim2.new(1, -114, 0, 194), Color3.fromRGB(123, 224, 195))
+padsButton.Activated:Connect(function() action:FireServer("UpgradePads") end)
+local invite = button(gui, "INVITE", UDim2.fromOffset(104, 42), UDim2.new(1, -114, 0, 242), Color3.fromRGB(142, 201, 255))
+invite.Activated:Connect(function() action:FireServer("Invite") end)
+
+local tutorial = label(gui, "WELCOME! Buy a slime from the conveyor →", UDim2.new(0.7, 0, 0, 42), UDim2.new(0, 12, 0, 96), Color3.fromRGB(43, 45, 66), 17)
+tutorial.BackgroundColor3 = Color3.fromRGB(255, 226, 122)
+tutorial.BackgroundTransparency = 0
+tutorial.TextWrapped = true
+corner(tutorial, 12)
+
+local function refresh()
+    local ok, state = pcall(function() return stateRemote:InvokeServer() end)
+    if not ok or type(state) ~= "table" then return end
+    cash.Text = "💵 " .. tostring(state.Cash or 0)
+    gems.Text = "◆ " .. tostring(state.Gems or 0)
+    income.Text = "+" .. tostring(state.Income or 0) .. " / sec"
+    rebirth.Text = "Rebirth " .. tostring(state.Rebirths or 0) .. " / 1M"
+    if state.OfflineCash and state.OfflineCash > 0 and not panels.Offline then
+        openPanel("Offline", "WELCOME BACK!", "Your slimes earned $" .. tostring(state.OfflineCash) .. " while you were away.")
+    end
+    if state.Tutorial and state.Tutorial.Complete then tutorial.Visible = false end
+end
+
+task.spawn(function()
+    while gui.Parent do
+        refresh()
+        task.wait(3)
+    end
 end)
 
-local stats = player:FindFirstChild("leaderstats")
+local stats = player:WaitForChild("leaderstats", 20)
 if stats then
-	stats.ChildAdded:Connect(bindCoins)
+    for _, stat in ipairs({"Cash", "Gems"}) do
+        local value = stats:FindFirstChild(stat)
+        if value then value:GetPropertyChangedSignal("Value"):Connect(refresh) end
+    end
 end
 
-for _, attribute in { "State", "TimeLeft", "RoundNumber", "Mutation", "ResultText" } do
-	Workspace:GetAttributeChangedSignal(attribute):Connect(updateRound)
-end
-
-local function showBanner(mutation)
-	if mutation == "Normal" or mutation == "" then
-		return
-	end
-	local info = Mutations.get(mutation)
-	if not info then
-		return
-	end
-	banner.Text = "MUTATION\n" .. info.Name .. "\n" .. info.Desc
-	banner.BackgroundTransparency = 0.1
-	banner.TextTransparency = 0
-	banner.Position = UDim2.new(0.5, 0, 0.42, 30)
-
-	TweenService:Create(banner, TweenInfo.new(0.35, Enum.EasingStyle.Back), {
-		Position = UDim2.new(0.5, 0, 0.42, 0),
-	}):Play()
-
-	task.delay(3, function()
-		TweenService:Create(banner, TweenInfo.new(0.4), {
-			BackgroundTransparency = 1,
-			TextTransparency = 1,
-		}):Play()
-	end)
-end
-
-Workspace:GetAttributeChangedSignal("Mutation"):Connect(function()
-	showBanner(Workspace:GetAttribute("Mutation") or "Normal")
-end)
-
-bindCoins()
-updateRound()
-showBanner(Workspace:GetAttribute("Mutation") or "Normal")
