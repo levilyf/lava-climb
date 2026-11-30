@@ -121,11 +121,16 @@ for (const f of files) {
           if (depth === 0) break;
           continue;
         }
-        if (ch === ',' && depth === 1) commas++;
+        if (depth === 1) {
+          if (ch === ',') commas++;
+          else if (!/\s/.test(ch)) has = true;
+        }
       }
       if (!has) continue;
       const given = commas + 1;
-      if (given !== want) {
+      // Too many arguments is the bug class (shifted/extraneous args).
+      // Fewer is legal Lua: trailing params become nil.
+      if (given > want) {
         report('warn', f, i + 1, `'${name}' takes ${want} argument(s) but ${given} passed`);
       }
     }

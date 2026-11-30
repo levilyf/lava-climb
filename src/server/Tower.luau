@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local LobbyLayout = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LobbyLayout"))
 local TowerLayout = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("TowerLayout"))
 
 local Tower = {}
@@ -87,6 +88,9 @@ function Tower.buildLobby()
 
 	local function sign(name, text, position, accent)
 		local board = part(name, Vector3.new(13, 6, 0.8), position, obsidian, Enum.Material.Slate)
+		-- A sign's SurfaceGui sits on the Part's Front face (-Z normal), so yaw it
+		-- to look back at the plaza centre. Shared.LobbyLayout owns that math.
+		board.CFrame = CFrame.new(position) * CFrame.Angles(0, LobbyLayout.facingYaw(position.X, position.Z), 0)
 		local stroke = Instance.new("SelectionBox")
 		stroke.Adornee = board
 		stroke.Color3 = accent
@@ -166,14 +170,9 @@ function Tower.buildLobby()
 
 	-- Destination signs are visual landmarks; actual shop/daily/leaderboard actions come later.
 	sign("PlaySign", "CLIMB\nTHE TOWER", Vector3.new(0, 8, -39), gold)
-	currentMap.PlaySign.CFrame *= CFrame.Angles(0, math.rad(180), 0)
 	sign("ShopSign", "TRAIL\nSHOP", Vector3.new(39, 6, 0), cyan)
 	sign("DailySign", "DAILY\nREWARD", Vector3.new(-39, 6, 0), gold)
 	sign("LeaderboardSign", "TOP\nCLIMBERS", Vector3.new(0, 6, 39), ember)
-	-- Face the side signs toward the centre of the plaza.
-	currentMap.ShopSign.CFrame *= CFrame.Angles(0, math.rad(90), 0)
-	currentMap.DailySign.CFrame *= CFrame.Angles(0, math.rad(-90), 0)
-	currentMap.LeaderboardSign.CFrame *= CFrame.Angles(0, math.rad(180), 0)
 
 	-- Compact lighting keeps the hub readable on low-end phones.
 	for index = 0, 3 do

@@ -46,6 +46,7 @@ client:
 shared (pure, testable in plain Lua):
   Config.luau             all tunables
   TowerLayout.luau        tower layout math
+  LobbyLayout.luau        lobby sign facing math
   Economy.luau            coin/save-data rules
   Mutations.luau          mutation catalog + picker
   Shop.luau               cosmetic catalog + inventory rules
@@ -87,6 +88,7 @@ src/server/Shop.luau
 src/server/Tower.luau
 src/shared/Config.luau
 src/shared/Economy.luau
+src/shared/LobbyLayout.luau
 src/shared/Mutations.luau
 src/shared/Shop.luau
 src/shared/TowerLayout.luau
@@ -95,6 +97,7 @@ tools/build.mjs             src/ -> build/game.rbxlx (place builder)
 tools/build.test.mjs        regression test for the place XML output
 tools/check.mjs             static Luau lint (deprecated APIs, client/server mixups, use-before-declare, arg count)
 tools/economy.test.lua
+tools/lobby-layout.test.lua
 tools/mutations.test.lua
 tools/publish.mjs           Open Cloud place publishing
 tools/rounds.test.lua
@@ -137,6 +140,11 @@ Planned milestones not done yet:
 
 None open at this commit. Bugs found and fixed during development, kept here so nobody
 reintroduces them:
+
+- Lobby signs: a Part's Front face normal points toward -Z. The leaderboard sign at z = +39 was
+  yawed 180 degrees, so its SurfaceGui text faced away from the plaza centre and read backwards from
+  the middle of the hub. All four signs now use `Shared.LobbyLayout.facingYaw(x, z)`, covered by
+  `tools/lobby-layout.test.lua`.
 
 - `Workspace.FallenPartsDestroyHeight` write failed live ("lacking capability PluginOrOpenCloud").
   Removed. Roblox default fall cleanup is used.
@@ -184,6 +192,7 @@ Offline tests (no Roblox needed):
 ```bash
 node --test tools/build.test.mjs
 lua tools/tower-layout.test.lua
+lua tools/lobby-layout.test.lua
 lua tools/rounds.test.lua
 lua tools/economy.test.lua
 lua tools/mutations.test.lua
