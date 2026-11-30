@@ -6,10 +6,12 @@ local MarketplaceService=game:GetService("MarketplaceService")
 local SocialService=game:GetService("SocialService")
 local HttpService=game:GetService("HttpService")
 local TweenService=game:GetService("TweenService")
+-- Build the world before loading player data or any other gameplay dependency.
+-- A DataStore/module failure must never leave players spawning into an empty place.
 local Config=require(RS.Shared.Config)
-local Data=require(script.Parent.Data)
 local MapBuilder=require(script.Parent.MapBuilder)
 local Map=MapBuilder.Build()
+local Data=require(script.Parent.Data)
 local RemoteFolder=RS:FindFirstChild("SlimeSmashRemotes") or Instance.new("Folder")
 RemoteFolder.Name="SlimeSmashRemotes";RemoteFolder.Parent=RS
 local Action=RemoteFolder:FindFirstChild("Action") or Instance.new("RemoteEvent");Action.Name="Action";Action.Parent=RemoteFolder
