@@ -171,8 +171,8 @@ function Tower.buildLobby()
 	sign("DailySign", "DAILY\nREWARD", Vector3.new(-39, 6, 0), gold)
 	sign("LeaderboardSign", "TOP\nCLIMBERS", Vector3.new(0, 6, 39), ember)
 	-- Face the side signs toward the centre of the plaza.
-	currentMap.ShopSign.CFrame *= CFrame.Angles(0, math.rad(-90), 0)
-	currentMap.DailySign.CFrame *= CFrame.Angles(0, math.rad(90), 0)
+	currentMap.ShopSign.CFrame *= CFrame.Angles(0, math.rad(90), 0)
+	currentMap.DailySign.CFrame *= CFrame.Angles(0, math.rad(-90), 0)
 	currentMap.LeaderboardSign.CFrame *= CFrame.Angles(0, math.rad(180), 0)
 
 	-- Compact lighting keeps the hub readable on low-end phones.
