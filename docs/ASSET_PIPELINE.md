@@ -1,0 +1,54 @@
+# Slime Smash Creator Store asset pipeline
+
+## Goal
+Use real Creator Store assets to replace the prototype's primitive-only visual style. The target is a cohesive, stylized pastel fantasy simulator, not a random asset dump.
+
+## Automated discovery
+Run from the repository root with Node 20+:
+
+```bash
+node tools/creator-store-curator.mjs
+```
+
+Optional:
+- `--limit 12` reduces results per search.
+- Set `ROBLOX_API_KEY` if Roblox requires authentication for the Creator Store API.
+
+The script searches the official Roblox Toolbox Service API for free models from verified creators. It writes `assets/creator-store-candidates.json`. It does not import models, execute scripts, or alter the live place.
+
+## Search groups
+- Meadow: low-poly trees, flowers, bushes, grass, rocks and floating islands.
+- Architecture: fantasy village buildings, houses, bridges, fountains and shops.
+- Props: mushrooms, crystals, lanterns, benches and signs.
+- Slime: cute slime pets and blob monsters.
+- Effects: sparkles, portals and coin effects.
+
+## Required review before import
+For every candidate:
+1. Open its Creator Store detail page and confirm it is free and usable in this experience.
+2. Prefer coherent, stylized assets with consistent proportions and a low/moderate part count.
+3. Inspect the complete model hierarchy and every Script, LocalScript and ModuleScript. Do not trust creator verification as proof that code is safe.
+4. Reject obfuscated code, remote `require(assetId)`, `loadstring`, unexpected HTTP calls, DataStore access, hidden teleportation, or unrelated gameplay scripts.
+5. Prefer static models with no scripts. Remove unnecessary scripts and dependencies only when the remaining model still works as intended.
+6. Check that meshes, textures and other dependencies are available to this experience.
+7. Record asset ID, creator, license/availability check, intended placement, estimated part count and review result in the manifest.
+
+## Integration rules
+- Do not load Creator Store models dynamically from live servers with `InsertService:LoadAsset`.
+- Import reviewed models into the place in Studio/through the connected Studio agent, then save them as place content or packages owned/usable by this experience.
+- Keep reusable assets under `ReplicatedStorage/Assets` or `ServerStorage/Assets` according to whether clients need them.
+- Use server-side placement for map-critical objects. Anchor static environment models and set collision deliberately.
+- Never put a full environment asset pack into every player plot. Reuse a small number of optimized shared assets.
+- Keep the asset pack modular: Meadow, PlayerPlots, EggZones, Slimes, UI and Effects.
+- Verify mobile rendering, memory, draw calls/part count, spawn safety and collisions after import.
+
+## Visual art direction
+- Palette: mint, meadow green, warm cream, sky blue, lilac, coral and lemon accents.
+- Silhouette: rounded, chunky, readable shapes; avoid thin noisy detail.
+- Meadow hub: landscaped floating island, curved paths, central fountain landmark, small fantasy buildings, layered foliage and clear sightlines.
+- Player plots: themed little garden compounds with custom entry arch, compact house/shop silhouette, egg display, slime habitat and a clear collection area.
+- Zone islands: distinct silhouettes and materials, not copies of the same disc recolored.
+- Composition: leave negative space around gameplay and keep important navigation landmarks visible from the player camera.
+
+## Important limitation
+Creator Store search results are candidates, not pre-approved assets. This pipeline deliberately separates discovery from import because free models can contain unwanted scripts and dependencies. Roblox's own documentation warns creators to inspect what they insert and restricts unsafe/obfuscated model scripts.
