@@ -82,7 +82,7 @@ menu.Size = UDim2.new(1, -20, 0, 54)
 menu.Position = UDim2.new(0, 10, 1, -64)
 menu.Parent = gui
 
-local dailyButton, dailyBadge
+local dailyButton, dailyBadge, questButton
 local buttons = {
     {"SHOP", Color3.fromRGB(255, 143, 177), "Shop"},
     {"DAILY", Color3.fromRGB(255, 226, 122), "Daily"},
@@ -116,6 +116,8 @@ for i, info in ipairs(buttons) do
     local b = button(menu, info[1], UDim2.new(0.24, -4, 1, 0), UDim2.new((i - 1) * 0.25, 0, 0, 0), info[2])
     if info[3] == "Daily" then
         dailyButton = b
+    elseif info[3] == "Quests" then
+        questButton = b
         dailyBadge = Instance.new("Frame")
         dailyBadge.Name = "RedDot"
         dailyBadge.Size = UDim2.fromOffset(10, 10)
@@ -208,8 +210,8 @@ local function refresh()
         elseif state.Tutorial.Step == 2 then
             tutorial.Text = "STEP 2: Buy your second slime from the conveyor!"
         elseif state.Tutorial.Step >= 3 then
-            tutorial.Text = "STEP 3: Open DAILY to claim your reward!"
-            if not dailyAutoShown then dailyAutoShown = true dailyButton:Activate() end
+            tutorial.Text = "STEP 3: Open DAILY QUESTS to see your tasks!"
+            if not dailyAutoShown then dailyAutoShown = true questButton:Activate() end
         end
     end
     if dailyBadge then dailyBadge.Visible = not state.DailyClaimed end
