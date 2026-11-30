@@ -78,6 +78,21 @@ function Tower.build()
 
     local spawnPoint = makePart(world, "SlimeSpawn", Vector3.new(3, 1, 3), CFrame.new(-Config.WORLD.BELT_LENGTH / 2 + 5, 3, 0), palette.LEMON, Enum.Material.Neon)
     spawnPoint.Transparency = 1
+    local guide = Instance.new("BillboardGui")
+    guide.Name = "TutorialArrow"
+    guide.Size = UDim2.fromOffset(150, 54)
+    guide.StudsOffset = Vector3.new(0, 6, 0)
+    guide.AlwaysOnTop = true
+    guide.Parent = spawnPoint
+    local guideText = Instance.new("TextLabel")
+    guideText.Size = UDim2.fromScale(1, 1)
+    guideText.BackgroundTransparency = 1
+    guideText.Font = Enum.Font.FredokaOne
+    guideText.Text = "BUY A SLIME  ↓"
+    guideText.TextColor3 = palette.LEMON
+    guideText.TextStrokeTransparency = 0.25
+    guideText.TextScaled = true
+    guideText.Parent = guide
     local endPoint = makePart(world, "SlimeExit", Vector3.new(3, 1, 3), CFrame.new(Config.WORLD.BELT_LENGTH / 2 - 5, 3, 0), palette.LEMON, Enum.Material.Neon)
     endPoint.Transparency = 1
     return { World = world, Bases = bases, Belt = belt, Spawn = spawnPoint, Exit = endPoint }
