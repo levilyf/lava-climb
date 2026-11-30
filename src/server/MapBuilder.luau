@@ -26,7 +26,7 @@ function Builder.Build()
 
  -- Create a reliable safety floor and a real Roblox SpawnLocation first.
  -- Even if later decoration or gameplay setup fails, players never fall into void.
- local safetyFloor=part(world,"EmergencyHubFloor",Vector3.new(220,8,220),CFrame.new(0,0,0),C.PALETTE.MINT,Enum.Material.SmoothPlastic)
+ local safetyFloor=part(world,"EmergencyHubFloor",Vector3.new(220,8,220),CFrame.new(0,-8,0),C.PALETTE.MINT,Enum.Material.SmoothPlastic);safetyFloor.Transparency=1
  local spawn=Instance.new("SpawnLocation")
  spawn.Name="HubSpawn"
  spawn.Size=Vector3.new(12,1,12)
@@ -41,7 +41,8 @@ function Builder.Build()
  spawn.Color=C.PALETTE.LEMON
  spawn.Parent=world
  pcall(lighting)
- local hub=part(world,"HubIsland",Vector3.new(190,8,190),CFrame.new(0,0,0),C.PALETTE.MINT,nil,Enum.PartType.Cylinder);hub.CFrame*=CFrame.Angles(0,0,math.rad(90))
+ local hub=part(world,"HubIsland",Vector3.new(116,8,116),CFrame.new(0,0,0),C.PALETTE.MINT,nil,Enum.PartType.Cylinder);hub.CFrame*=CFrame.Angles(0,0,math.rad(90))
+ local hubRim=part(world,"HubRim",Vector3.new(122,2,122),CFrame.new(0,-3,0),C.PALETTE.SKY,Enum.Material.SmoothPlastic,Enum.PartType.Cylinder);hubRim.CFrame*=CFrame.Angles(0,0,math.rad(90))
  local sumo=part(world,"SumoSignup",Vector3.new(14,1,14),CFrame.new(0,5,38),C.PALETTE.PINK,Enum.Material.Neon,Enum.PartType.Cylinder);sign(world,"SLIME SUMO",CFrame.new(0,11,48),C.PALETTE.PINK)
  local mega=part(world,"MegaEggPad",Vector3.new(18,2,18),CFrame.new(0,5,-38),C.PALETTE.LEMON,Enum.Material.Neon,Enum.PartType.Cylinder);sign(world,"MEGA EGG",CFrame.new(0,12,-48),C.PALETTE.LEMON)
  local bases={}
