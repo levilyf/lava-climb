@@ -84,15 +84,27 @@ local function freePad(base, profile)
     return nil
 end
 
-local function rarityFor(player)
-    local profile = Data.get(player)
+local function rarityFor()
+    -- Conveyor odds are shared by the server, so combine active players' luck fairly.
+    local players = Players:GetPlayers()
+    local luckLevel, rebirthLevel = 0, 0
+    local count = 0
+    for _, player in ipairs(players) do
+        local profile = Data.get(player)
+        if profile then
+            count += 1
+            luckLevel += math.max(0, profile.BeltLuck or 0)
+            rebirthLevel += math.max(0, profile.Rebirths or 0) * Config.REBIRTH.ODDS_SHIFT_PER_REBIRTH / Config.BELT_LUCK.ODDS_PER_LEVEL
+            if profile.Passes and profile.Passes.LuckyBelt then luckLevel += 3.2 end
+            if profile.Boosts and (profile.Boosts.LuckUntil or 0) > now() then luckLevel += 5 end
+        end
+    end
+    local averageLuck = count > 0 and luckLevel / count or 0
+    local shift = averageLuck * Config.BELT_LUCK.ODDS_PER_LEVEL
     local weights, total = {}, 0
     for i, rarity in ipairs(Config.RARITIES) do
-        local shift = (profile and profile.Rebirths or 0) * Config.REBIRTH.ODDS_SHIFT_PER_REBIRTH
         local weight = rarity.Weight
-        if i >= 3 then weight *= (1 + shift * (i - 2)) end
-        if profile and profile.Passes.LuckyBelt then weight *= (i >= 3 and 1.08 or 0.98) end
-        if profile and profile.Boosts and (profile.Boosts.LuckUntil or 0) > now() then weight *= (i >= 3 and 1.25 or 0.92) end
+        if i >= 3 then weight *= (1 + shift * (i - 2)) else weight *= math.max(0.2, 1 - shift * 0.35) end
         weights[i] = weight
         total += weight
     end
@@ -292,7 +304,7 @@ local function buyBeltSlime(player, model, rarity, mutation)
 end
 
 local function spawnBeltSlime()
-    local rarity = rarityFor(Players:GetPlayers()[1] or {UserId = 0})
+    local rarity = rarityFor()
     local mutation = mutationFor()
     local model = makeSlime(map.Belt, rarity, mutation)
     model:PivotTo(map.Spawn.CFrame * CFrame.new(0, 2, 0))
@@ -424,6 +436,7 @@ local function onPlayerAdded(player)
         return
     end
     profile.Passes = type(profile.Passes) == "table" and profile.Passes or {}
+    profile.BeltLuck = math.clamp(math.floor(tonumber(profile.BeltLuck) or 0), 0, Config.BELT_LUCK.MAX)
     profile.Boosts = type(profile.Boosts) == "table" and profile.Boosts or {}
     profile.Cosmetics = type(profile.Cosmetics) == "table" and profile.Cosmetics or {}
     profile.StarterPack = type(profile.StarterPack) == "table" and profile.StarterPack or { Purchased = false, OfferStarted = 0 }
@@ -533,6 +546,14 @@ action.OnServerEvent:Connect(function(player, intent, payload)
         end
         recalcIncome(player)
         updateStats(player)
+    elseif intent == "UpgradeLuck" then
+        local level = profile.BeltLuck or 0
+        local cost = math.floor(Config.BELT_LUCK.BASE_COST * (Config.BELT_LUCK.COST_MULTIPLIER ^ level))
+        if level < Config.BELT_LUCK.MAX and profile.Cash >= cost then
+            profile.Cash -= cost
+            profile.BeltLuck = level + 1
+            updateStats(player)
+        end
     elseif intent == "UpgradePads" then
         local target = math.min(Config.PADS.MAX, profile.Pads + 1)
         local cost = math.floor(Config.PADS.UPGRADE_BASE_COST * (Config.PADS.COST_MULTIPLIER ^ (profile.Pads - Config.PADS.START)))
