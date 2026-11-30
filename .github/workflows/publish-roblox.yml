@@ -1,0 +1,101 @@
+name: Build and publish Slime Smash
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_publish:
+        description: Type PUBLISH to publish this build to the live Roblox place
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-publish:
+    if: ${{ inputs.confirm_publish == 'PUBLISH' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Run project checks
+        run: |
+          node tools/check.mjs
+          node tools/api-check.mjs
+          node --test tools/build.test.mjs
+
+      - name: Build Roblox place file
+        run: node tools/build.mjs
+
+      - name: Publish place through Roblox Open Cloud
+        env:
+          ROBLOX_OPEN_CLOUD_API_KEY: ${{ secrets.ROBLOX_OPEN_CLOUD_API_KEY }}
+          ROBLOX_PLACE_ID: ${{ secrets.ROBLOX_PLACE_ID }}
+        run: |
+          test -n "$ROBLOX_OPEN_CLOUD_API_KEY" || { echo "::error::Missing ROBLOX_OPEN_CLOUD_API_KEY GitHub secret"; exit 1; }
+          test -n "$ROBLOX_PLACE_ID" || { echo "::error::Missing ROBLOX_PLACE_ID GitHub secret"; exit 1; }
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+
+          const key = process.env.ROBLOX_OPEN_CLOUD_API_KEY;
+          const placeId = process.env.ROBLOX_PLACE_ID;
+          const file = fs.readFileSync('build/game.rbxlx');
+          const form = new FormData();
+          form.append('request', new Blob([JSON.stringify({
+            assetId: Number(placeId),
+            assetType: 'Place',
+            published: true
+          })], { type: 'application/json' }), 'request.json');
+          form.append('fileContent', new Blob([file], { type: 'application/xml' }), 'game.rbxlx');
+
+          const upload = await fetch(`https://apis.roblox.com/assets/v1/assets/${placeId}`, {
+            method: 'PATCH',
+            headers: { 'x-api-key': key },
+            body: form
+          });
+          const uploadText = await upload.text();
+          if (!upload.ok) {
+            console.error('Roblox upload failed:', upload.status, uploadText);
+            process.exit(1);
+          }
+
+          let operation;
+          try { operation = JSON.parse(uploadText); }
+          catch { console.error('Roblox returned invalid JSON:', uploadText); process.exit(1); }
+          if (!operation.path?.startsWith('operations/')) {
+            console.error('Roblox did not return an operation path:', uploadText);
+            process.exit(1);
+          }
+
+          const operationUrl = `https://apis.roblox.com/assets/v1/${operation.path}`;
+          for (let attempt = 0; attempt < 30; attempt++) {
+            await new Promise(resolve => setTimeout(resolve, 5000));
+            const status = await fetch(operationUrl, { headers: { 'x-api-key': key } });
+            const statusText = await status.text();
+            if (!status.ok) {
+              console.error('Could not check publish status:', status.status, statusText);
+              process.exit(1);
+            }
+            const result = JSON.parse(statusText);
+            if (result.done) {
+              if (result.error) {
+                console.error('Roblox rejected the place:', JSON.stringify(result.error));
+                process.exit(1);
+              }
+              if (result.response?.isPublished !== true) {
+                console.error('Upload finished but Roblox did not confirm publication:', statusText);
+                process.exit(1);
+              }
+              console.log('Published successfully. Place ID:', placeId, 'Revision:', result.response.revisionId);
+              process.exit(0);
+            }
+          }
+          console.error('Publish operation did not finish within 150 seconds. Check the Roblox operation status.');
+          process.exit(1);
+          NODE
